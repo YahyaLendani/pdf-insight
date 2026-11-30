@@ -74,6 +74,7 @@ export function App() {
 
   const busy = state.phase === 'opening' || state.phase === 'processing';
   const showUpload = state.phase === 'empty' || state.phase === 'opening';
+  const done = state.phase === 'done';
 
   return (
     <I18nContext.Provider value={translator}>
@@ -82,72 +83,73 @@ export function App() {
       </a>
       <header className="app-header">
         <div className="page app-header-inner">
-          <div>
-            <h1>{t('appName')}</h1>
-            <p className="tagline">{t('tagline')}</p>
-          </div>
+          <h1 className="wordmark">
+            <svg className="wordmark-mark" viewBox="0 0 20 25" aria-hidden="true" focusable="false">
+              <path d="M1 1h12l6 6v17H1z" />
+              <path className="wordmark-lines" d="M4.5 10h11M4.5 14h11M4.5 18h7" />
+            </svg>
+            <span>
+              PDF <em>Insight</em>
+            </span>
+          </h1>
           <SettingsBar settings={settings} onChange={updateSettings} />
         </div>
       </header>
 
-      <main id="main" className="page">
-        <section className="card card--quiet privacy" aria-labelledby="privacy-heading">
-          <h2 id="privacy-heading">{t('privacy.title')}</h2>
-          <p>{t('privacy.body')}</p>
-        </section>
+      <main id="main" className={`page layout${done ? ' layout--result' : ''}`}>
+        <div className="work">
+          {showUpload && (
+            <section className="title-page" aria-labelledby="upload-heading">
+              <h2 id="upload-heading" className="display">
+                {t('upload.title')}
+              </h2>
+              <p className="lede">{t('empty.body')}</p>
+              <UploadZone disabled={busy} onFile={(file) => void selectFile(file)} />
+            </section>
+          )}
 
-        {showUpload && (
-          <section className="card" aria-labelledby="upload-heading">
-            <h2 id="upload-heading">{t('upload.title')}</h2>
-            <UploadZone disabled={busy} onFile={(file) => void selectFile(file)} />
-            {state.phase === 'empty' && (
-              <div className="empty">
-                <p className="empty-title">{t('empty.title')}</p>
-                <p className="hint">{t('empty.body')}</p>
-              </div>
-            )}
-          </section>
-        )}
+          {state.phase === 'opening' && (
+            <FilePanel
+              file={state.file}
+              pageCount={null}
+              onAnalyze={null}
+              onChooseAnother={reset}
+            />
+          )}
 
-        {state.phase === 'opening' && (
-          <FilePanel file={state.file} pageCount={null} onAnalyze={null} onChooseAnother={reset} />
-        )}
+          {state.phase === 'ready' && (
+            <FilePanel
+              file={state.file}
+              pageCount={state.pageCount}
+              onAnalyze={() => runAnalysis(state.file)}
+              onChooseAnother={reset}
+            />
+          )}
 
-        {state.phase === 'ready' && (
-          <FilePanel
-            file={state.file}
-            pageCount={state.pageCount}
-            onAnalyze={() => runAnalysis(state.file)}
-            onChooseAnother={reset}
-          />
-        )}
-
-        {state.phase === 'processing' && (
-          <>
+          {state.phase === 'processing' && (
             <FilePanel
               file={state.file}
               pageCount={state.pageCount}
               onAnalyze={null}
               onChooseAnother={reset}
+            >
+              <ProgressPanel stage={state.stage} startedAt={state.startedAt} onCancel={cancel} />
+            </FilePanel>
+          )}
+
+          {state.phase === 'error' && (
+            <ErrorPanel
+              code={state.code}
+              retryAfterSeconds={state.retryAfterSeconds}
+              canRetry={state.file !== null && hasDocument() && !isFileError(state.code)}
+              onRetry={() => {
+                if (state.file) runAnalysis(state.file);
+              }}
+              onChooseAnother={reset}
             />
-            <ProgressPanel stage={state.stage} startedAt={state.startedAt} onCancel={cancel} />
-          </>
-        )}
+          )}
 
-        {state.phase === 'error' && (
-          <ErrorPanel
-            code={state.code}
-            retryAfterSeconds={state.retryAfterSeconds}
-            canRetry={state.file !== null && hasDocument() && !isFileError(state.code)}
-            onRetry={() => {
-              if (state.file) runAnalysis(state.file);
-            }}
-            onChooseAnother={reset}
-          />
-        )}
-
-        {state.phase === 'done' && (
-          <>
+          {state.phase === 'done' && (
             <ResultView
               result={state.result}
               elapsedMs={state.elapsedMs}
@@ -162,26 +164,28 @@ export function App() {
                     }
                   : null
               }
+              onNewDocument={reset}
             />
-            <div className="actions actions--page">
-              <button type="button" className="button" onClick={reset}>
-                {t('actions.newDocument')}
-              </button>
-            </div>
-          </>
-        )}
+          )}
+        </div>
 
-        <HistoryPanel
-          enabled={historyEnabled}
-          entries={historyEntries}
-          onToggle={toggleHistory}
-          onOpen={(result) => {
-            setResultMode(null);
-            showSavedResult(result);
-          }}
-          onDelete={(id) => setHistoryEntries(deleteFromHistory(id))}
-          onClear={() => setHistoryEntries(clearHistory())}
-        />
+        <aside className="margin">
+          <section className="privacy" aria-labelledby="privacy-heading">
+            <h2 id="privacy-heading">{t('privacy.title')}</h2>
+            <p>{t('privacy.body')}</p>
+          </section>
+          <HistoryPanel
+            enabled={historyEnabled}
+            entries={historyEntries}
+            onToggle={toggleHistory}
+            onOpen={(result) => {
+              setResultMode(null);
+              showSavedResult(result);
+            }}
+            onDelete={(id) => setHistoryEntries(deleteFromHistory(id))}
+            onClear={() => setHistoryEntries(clearHistory())}
+          />
+        </aside>
       </main>
     </I18nContext.Provider>
   );

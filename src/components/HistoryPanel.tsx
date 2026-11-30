@@ -14,7 +14,7 @@ interface Props {
 export function HistoryPanel({ enabled, entries, onToggle, onOpen, onDelete, onClear }: Props) {
   const { t, locale } = useI18n();
   return (
-    <section className="card card--quiet" aria-labelledby="history-heading">
+    <section className="history-panel" aria-labelledby="history-heading">
       <h2 id="history-heading">{t('history.title')}</h2>
       <label className="checkbox">
         <input
@@ -35,19 +35,21 @@ export function HistoryPanel({ enabled, entries, onToggle, onOpen, onDelete, onC
                 const formattedDate = formatSavedAt(entry.savedAt, locale);
                 return (
                   <li key={entry.id}>
-                    <span className="history-name">{entry.result.document.fileName}</span>
-                    {formattedDate !== '' && <span className="hint">{formattedDate}</span>}
+                    <span className="history-file">
+                      <span className="history-name">{entry.result.document.fileName}</span>
+                      {formattedDate !== '' && <span className="hint">{formattedDate}</span>}
+                    </span>
                     <span className="history-actions">
                       <button
                         type="button"
-                        className="button button--small"
+                        className="button button--text"
                         onClick={() => onOpen(entry.result)}
                       >
                         {t('history.open')}
                       </button>
                       <button
                         type="button"
-                        className="button button--small"
+                        className="button button--text"
                         onClick={() => onDelete(entry.id)}
                       >
                         {t('history.delete')}
@@ -57,7 +59,7 @@ export function HistoryPanel({ enabled, entries, onToggle, onOpen, onDelete, onC
                 );
               })}
             </ul>
-            <button type="button" className="button button--small" onClick={onClear}>
+            <button type="button" className="button button--text" onClick={onClear}>
               {t('history.clear')}
             </button>
           </>
