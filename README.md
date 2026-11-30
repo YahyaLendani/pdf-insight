@@ -15,10 +15,11 @@ _Screenshot of the deployed app (English UI, 1200×900) after analyzing a synthe
 
 The full record is in [docs/VERIFICATION.md](docs/VERIFICATION.md), split into local tests, live provider tests and deployed-browser tests.
 
-- **Local:** `npm run check` passes (format, lint, typecheck, 98 Vitest tests).
+- **Local:** `npm run check` passes (format, lint, typecheck, 100 Vitest tests).
 - **Live provider:** the supplied 12-page sample was sent through the deployed Worker to Gemini several times. Every result passed schema validation. Page 11 was read from its image, with coverage reported as full. The page 4 hidden instruction produced neither an "invalid contract" claim nor a 1 PLN amount, and the result flags it as excluded instruction-like text. Each run took 7.6–10.1 s of API time.
-- **Deployed browser:** with a fresh browser profile, the Polish reviewer URL worked end to end on a different PDF (a synthetic invoice). The run covered upload → result (2.9 s) → JSON download, and the downloaded file passed schema validation. A 360 px layout check and error → Retry also passed.
-- **Not verified:** uploading the supplied sample PDF through the deployed page. My browser tool could not open a local file picker, so the sample went through the live API directly with a payload that the app's own extraction code built. See "Open items" in VERIFICATION.md.
+- **Synthetic bare-year check (live):** in 4 runs, a text containing "od 2014 r.", a quarter and a month never produced an invented full date.
+- **Deployed browser:** with a fresh browser profile, the Polish reviewer URL worked end to end on a different PDF (a synthetic invoice), by mouse and by keyboard only. The runs covered the file picker button, a drop event, Analyze, the result (2.5–2.9 s), the JSON download (validated), a simulated network error with Retry, and the 360 px layout. The keyboard pass found focus being lost after phase changes; this was fixed and re-verified on the live site.
+- **Pending:** the supplied sample PDF uploaded through the deployed page, by file dialog and by real drag-and-drop. The browser tool cannot use the OS file dialog, and Claude in Chrome was not connected. The sample has so far been tested only against the live API, with a payload built by the app's own extraction code. Manual steps are in section 5 of VERIFICATION.md.
 
 ## How it works
 
@@ -145,8 +146,9 @@ The pdf.js worker is imported with Vite's `?url` asset pipeline from the install
 
 ## Known limitations
 
-- Model output varies between runs. For example, one run of the sample listed the rejected 310,000 PLN option and another did not. In one Polish-mode run, a year ("od 2014") became the made-up date `2014-01-01`. The grounding check covers amounts, not dates.
-- Company share capital is extracted as an amount, labelled as share capital. It is not contract consideration, but a reader could still confuse the two.
+- Extraction is selective, not exhaustive. The prompt asks for the important amounts (about 40 at most) and dates (about 30 at most), so optional items vary between runs. For example, one run of the sample listed the rejected 310,000 PLN option and another did not. The grounding check covers amounts, not dates.
+- Labelled document data such as company share capital is extracted when printed, with a context that marks what it is. It is never presented as contract consideration.
+- The Overview/JSON tabs work with Tab and Enter but not with arrow keys.
 - Prompt-injection resistance was tested on the sample's page 4 attack and in unit tests of the prompt fencing. Passing those tests does not prove resistance to all attacks.
 - The rate limit is approximate and counted per Cloudflare location. It is abuse protection, not a cost cap. Spending caps belong in the Google Cloud billing account.
 - The Worker is on Cloudflare's free plan, so its CPU-time limit applies. The full sample stayed within it in testing.

@@ -42,12 +42,15 @@ Each mistake was made by the coding assistant (me) and found by a test, a typech
 | A config comment claimed latency "well under 30 s" before anything had been measured                                                   | Review during live verification                                                                                                  | Replaced it with the measured values and a pointer to `docs/VERIFICATION.md`                                                                                        |
 | The privacy notice did not reflect Gemini's paid-tier terms                                                                            | Review of the Gemini API terms (only Paid Services are allowed for EEA users)                                                    | Rewrote the English and Polish notices (paid tier, no product-improvement use, up to 55 days of abuse-monitoring retention)                                         |
 
-## Model mistakes still present (not fixed)
+| Reported a false model bug: I called the sample result's `2014-01-01` (page 9) an invented date made from a bare year, without checking the source text | The project owner pointed out that page 9 reads "Migracja obejmie dane od 1 stycznia 2014 r." | Checked the page 9 text layer: the date is printed. Withdrew the claim in `docs/VERIFICATION.md`. Added a synthetic bare-year live check (`scripts/fixtures/bare-year-request.json`); 4 of 4 runs produced no invented dates. |
+| Treated labelled share capital and a missing optional price as extraction defects, although our own prompt asks for a selective extraction | The project owner's review | Rechecked `worker/src/prompt.ts` (important amounts, at most about 40; share capital "only with that context") and reclassified both as expected behaviour |
+| Focus dropped to `<body>` whenever a phase change removed the focused button (after choosing a file, "Choose another file", "New document") | Keyboard-only pass on the deployed site | Added `useRestoreLostFocus` (`src/lib/focus.ts`) and render tests; re-ran the keyboard pass on the redeployed site and focus now follows each phase |
 
-These were observed in the product's live output, not in the assistant's code:
+## Observations about the model's output
 
-- In one Polish run, a year ("od 2014") became the date `2014-01-01`.
-- English run 3 left out the 310,000 PLN rejected option and the "advance due 14 days after signing" rule.
-- The Polish summary contains a typo ("zmiejszonym").
+These came from the product's live output, not from the assistant's code:
+
+- Optional items vary between runs. For example, English run 3 did not list the 310,000 PLN rejected option or the "advance due 14 days after signing" rule, while other runs did. This is allowed by the selective extraction contract.
+- The Polish summary of one run contains a typo ("zmiejszonym").
 
 See `docs/VERIFICATION.md`.
