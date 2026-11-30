@@ -4,12 +4,14 @@ import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { ErrorPanel } from '../src/components/ErrorPanel';
+import { HistoryPanel } from '../src/components/HistoryPanel';
 import { ResultView } from '../src/components/ResultView';
 import { UploadZone } from '../src/components/UploadZone';
 import { useRestoreLostFocus } from '../src/lib/focus';
+import { loadHistory, setHistoryEnabled } from '../src/lib/history';
 import { I18nContext, createTranslator } from '../src/lib/i18n';
 import type { UiLanguage } from '../src/lib/settings';
-import { sampleResult } from './fixtures';
+import { MemoryStorage, sampleResult } from './fixtures';
 
 afterEach(cleanup);
 
@@ -195,5 +197,58 @@ describe('ErrorPanel', () => {
     expect(document.activeElement?.id).toBe('error-heading');
     await userEvent.click(screen.getByRole('button', { name: 'Retry' }));
     expect(retried).toBe(true);
+  });
+});
+
+describe('HistoryPanel', () => {
+  it('renders valid entries and skips malformed stored timestamps when history is enabled', () => {
+    const storage = new MemoryStorage();
+    setHistoryEnabled(true, storage);
+    const valid = sampleResult({
+      document: { ...sampleResult().document, fileName: 'kept.pdf' },
+    });
+    const invalid = sampleResult({
+      document: { ...sampleResult().document, fileName: 'skipped.pdf' },
+    });
+    storage.setItem(
+      'pdf-insight:history:v1',
+      JSON.stringify([
+        { id: 'bad', savedAt: 'not-a-timestamp', result: invalid },
+        { id: 'good', savedAt: '2026-11-30T12:00:00.000Z', result: valid },
+      ]),
+    );
+    const entries = loadHistory(storage);
+    render(
+      withLanguage(
+        'en',
+        <HistoryPanel
+          enabled
+          entries={entries}
+          onToggle={() => undefined}
+          onOpen={() => undefined}
+          onDelete={() => undefined}
+          onClear={() => undefined}
+        />,
+      ),
+    );
+    expect(screen.getByText('kept.pdf')).toBeInTheDocument();
+    expect(screen.queryByText('skipped.pdf')).toBeNull();
+  });
+
+  it('does not crash if an entry with an invalid savedAt reaches HistoryPanel directly', () => {
+    render(
+      withLanguage(
+        'en',
+        <HistoryPanel
+          enabled
+          entries={[{ id: 'x', savedAt: 'invalid-date', result: sampleResult() }]}
+          onToggle={() => undefined}
+          onOpen={() => undefined}
+          onDelete={() => undefined}
+          onClear={() => undefined}
+        />,
+      ),
+    );
+    expect(screen.getByText('umowa.pdf')).toBeInTheDocument();
   });
 });

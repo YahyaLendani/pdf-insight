@@ -97,7 +97,11 @@ export async function analyzeDocument(
 
     const timeLeft = TOTAL_BUDGET_MS - (deps.now() - startedAt);
     if (call === MAX_MODEL_CALLS || timeLeft < MIN_REPAIR_TIME_MS) break;
-    parts = [...documentParts, buildRepairPart(rawText, issues, nonce)];
+    // Use a fresh nonce for the quoted rejected output so a token already visible in call 1
+    // cannot be echoed to close the repair fence. Defense in depth: delimiters alone do not
+    // guarantee prompt-injection resistance.
+    const repairNonce = deps.nonce();
+    parts = [...documentParts, buildRepairPart(rawText, issues, repairNonce)];
   }
 
   return { ok: false, code: 'AI_INVALID_OUTPUT' };

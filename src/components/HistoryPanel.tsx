@@ -31,33 +31,31 @@ export function HistoryPanel({ enabled, entries, onToggle, onOpen, onDelete, onC
         ) : (
           <>
             <ul className="history">
-              {entries.map((entry) => (
-                <li key={entry.id}>
-                  <span className="history-name">{entry.result.document.fileName}</span>
-                  <span className="hint">
-                    {new Intl.DateTimeFormat(locale, {
-                      dateStyle: 'medium',
-                      timeStyle: 'short',
-                    }).format(new Date(entry.savedAt))}
-                  </span>
-                  <span className="history-actions">
-                    <button
-                      type="button"
-                      className="button button--small"
-                      onClick={() => onOpen(entry.result)}
-                    >
-                      {t('history.open')}
-                    </button>
-                    <button
-                      type="button"
-                      className="button button--small"
-                      onClick={() => onDelete(entry.id)}
-                    >
-                      {t('history.delete')}
-                    </button>
-                  </span>
-                </li>
-              ))}
+              {entries.map((entry) => {
+                const formattedDate = formatSavedAt(entry.savedAt, locale);
+                return (
+                  <li key={entry.id}>
+                    <span className="history-name">{entry.result.document.fileName}</span>
+                    {formattedDate !== '' && <span className="hint">{formattedDate}</span>}
+                    <span className="history-actions">
+                      <button
+                        type="button"
+                        className="button button--small"
+                        onClick={() => onOpen(entry.result)}
+                      >
+                        {t('history.open')}
+                      </button>
+                      <button
+                        type="button"
+                        className="button button--small"
+                        onClick={() => onDelete(entry.id)}
+                      >
+                        {t('history.delete')}
+                      </button>
+                    </span>
+                  </li>
+                );
+              })}
             </ul>
             <button type="button" className="button button--small" onClick={onClear}>
               {t('history.clear')}
@@ -66,4 +64,17 @@ export function HistoryPanel({ enabled, entries, onToggle, onOpen, onDelete, onC
         ))}
     </section>
   );
+}
+
+function formatSavedAt(savedAt: string, locale: string): string {
+  const timestamp = Date.parse(savedAt);
+  if (!Number.isFinite(timestamp)) return '';
+  try {
+    return new Intl.DateTimeFormat(locale, {
+      dateStyle: 'medium',
+      timeStyle: 'short',
+    }).format(new Date(timestamp));
+  } catch {
+    return '';
+  }
 }

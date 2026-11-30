@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
+import { LIMITS } from '../../shared/limits';
 import { analysisResultSchema } from '../../shared/schema';
 import { amountAppearsInText, formatCandidates, fullDatesInText } from '../src/grounding';
+import { inspectImage } from '../src/images';
 import { modelOutputSchema, modelResponseJsonSchema } from '../src/modelOutput';
 import { buildResult, dedupeAmounts, dedupeStrings } from '../src/postprocess';
 import { buildDocumentParts, buildSystemInstruction } from '../src/prompt';
@@ -165,6 +167,70 @@ describe('date grounding: which full dates a text prints', () => {
 
   it('rejects impossible calendar dates', () => {
     expect(dates('31 lutego 2026, 31.04.2026')).toEqual([]);
+  });
+
+  it('reads multi-day lists up to the bounded list length in both languages', () => {
+    expect(dates('dni 1 i 2 i 5 maja 2026 r.')).toEqual(['2026-05-01', '2026-05-02', '2026-05-05']);
+    expect(dates('May 1, 2026 and June 1 to 15, 2026')).toEqual([
+      '2026-05-01',
+      '2026-06-01',
+      '2026-06-15',
+    ]);
+  });
+
+  it('handles adversarial repeated inputs at allowed page and total character limits', () => {
+    const pageAdversarial = [
+      '1-'.repeat(LIMITS.maxCharsPerPage / 2),
+      '1 i '.repeat(LIMITS.maxCharsPerPage / 4),
+      `jan ${'1-'.repeat(LIMITS.maxCharsPerPage / 2 - 2)}`,
+      '12.12.'.repeat(LIMITS.maxCharsPerPage / 6),
+      '2026-01-'.repeat(LIMITS.maxCharsPerPage / 8),
+    ];
+    for (const text of pageAdversarial) {
+      expect(text.length).toBeLessThanOrEqual(LIMITS.maxCharsPerPage);
+      expect(dates(text)).toEqual([]);
+    }
+    const atTotalLimit = `${'1-'.repeat(LIMITS.maxTotalChars / 2 - 20)}\nUmowa z 12 marca 2026`;
+    expect(atTotalLimit.length).toBeLessThanOrEqual(LIMITS.maxTotalChars);
+    expect(dates(atTotalLimit)).toEqual(['2026-03-12']);
+  });
+});
+
+describe('image header inspection (PNG IHDR)', () => {
+  function makePngHeader(options: {
+    length?: number;
+    chunkType?: string;
+    width?: number;
+    height?: number;
+    totalBytes?: number;
+  }): string {
+    const bytes = new Uint8Array(options.totalBytes ?? 33);
+    bytes.set([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a], 0);
+    const view = new DataView(bytes.buffer);
+    if (bytes.length >= 12) view.setUint32(8, options.length ?? 13);
+    const type = options.chunkType ?? 'IHDR';
+    for (let i = 0; i < 4 && 12 + i < bytes.length; i += 1) {
+      bytes[12 + i] = type.charCodeAt(i);
+    }
+    if (bytes.length >= 20) view.setUint32(16, options.width ?? 800);
+    if (bytes.length >= 24) view.setUint32(20, options.height ?? 600);
+    return btoa(String.fromCharCode(...bytes));
+  }
+
+  it('accepts a PNG with a valid 33-byte IHDR header within dimension limits', () => {
+    const check = inspectImage(makePngHeader({ width: 1200, height: 1600 }), 'image/png');
+    expect(check).toMatchObject({ ok: true, width: 1200, height: 1600 });
+  });
+
+  it('rejects a PNG whose IHDR chunk is truncated, wrong type or wrong length', () => {
+    expect(inspectImage(makePngHeader({ totalBytes: 24 }), 'image/png').ok).toBe(false);
+    expect(inspectImage(makePngHeader({ chunkType: 'tEXt' }), 'image/png').ok).toBe(false);
+    expect(inspectImage(makePngHeader({ length: 12 }), 'image/png').ok).toBe(false);
+    expect(inspectImage(makePngHeader({ width: 0, height: 600 }), 'image/png').ok).toBe(false);
+    expect(
+      inspectImage(makePngHeader({ width: LIMITS.maxImageDimension + 1, height: 600 }), 'image/png')
+        .ok,
+    ).toBe(false);
   });
 });
 

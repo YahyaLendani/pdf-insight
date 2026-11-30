@@ -38,10 +38,17 @@ function decodeBase64(chunk: string): Uint8Array {
   return out;
 }
 
+/**
+ * Reads width and height from a PNG's mandatory leading IHDR chunk. This is a header structure
+ * check only; it does not decode the image data or prove that the rest of the PNG stream is valid.
+ */
 function readPngSize(b: Uint8Array): { width: number; height: number } | null {
   const signature = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
-  if (b.length < 24 || signature.some((byte, i) => b[i] !== byte)) return null;
+  // 8-byte signature + 4-byte length (13) + 4-byte "IHDR" type + 13-byte IHDR data + 4-byte CRC.
+  if (b.length < 33 || signature.some((byte, i) => b[i] !== byte)) return null;
   const view = new DataView(b.buffer, b.byteOffset, b.byteLength);
+  if (view.getUint32(8) !== 13) return null;
+  if (b[12] !== 0x49 || b[13] !== 0x48 || b[14] !== 0x44 || b[15] !== 0x52) return null;
   return { width: view.getUint32(16), height: view.getUint32(20) };
 }
 

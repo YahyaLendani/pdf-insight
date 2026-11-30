@@ -342,6 +342,29 @@ describe('local history (opt-in)', () => {
     expect(loadHistory(storage)).toEqual([]);
   });
 
+  it('skips entries with invalid savedAt timestamps while keeping unrelated valid entries', () => {
+    const storage = new MemoryStorage();
+    setHistoryEnabled(true, storage);
+    const valid = sampleResult({
+      document: { ...sampleResult().document, fileName: 'valid.pdf' },
+    });
+    const invalidTs = sampleResult({
+      document: { ...sampleResult().document, fileName: 'bad-ts.pdf' },
+    });
+    const raw = JSON.stringify([
+      { id: 'bad-1', savedAt: 'not-a-date', result: invalidTs },
+      { id: 'bad-2', savedAt: '', result: invalidTs },
+      { id: 'good-1', savedAt: '2026-11-30T12:00:00.000Z', result: valid },
+    ]);
+    storage.setItem('pdf-insight:history:v1', raw);
+    const loaded = loadHistory(storage);
+    expect(loaded).toHaveLength(1);
+    expect(loaded[0]?.id).toBe('good-1');
+    expect(loaded[0]?.result.document.fileName).toBe('valid.pdf');
+    // Loading does not wipe stored data.
+    expect(storage.getItem('pdf-insight:history:v1')).toBe(raw);
+  });
+
   it('clears entries when disabled', () => {
     const storage = new MemoryStorage();
     setHistoryEnabled(true, storage);
