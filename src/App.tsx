@@ -18,6 +18,7 @@ import {
   setHistoryEnabled,
   type HistoryEntry,
 } from './lib/history';
+import { useRestoreLostFocus } from './lib/focus';
 import { I18nContext, createTranslator } from './lib/i18n';
 import { readSettings, settingsToSearch, type Settings } from './lib/settings';
 import { useAnalysis } from './lib/useAnalysis';
@@ -50,6 +51,8 @@ export function App() {
   useEffect(() => {
     document.documentElement.lang = settings.ui;
   }, [settings.ui]);
+
+  useRestoreLostFocus(state.phase);
 
   const updateSettings = (next: Settings) => {
     setSettings(next);

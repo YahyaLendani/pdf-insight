@@ -1,10 +1,12 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { useState } from 'react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { ErrorPanel } from '../src/components/ErrorPanel';
 import { ResultView } from '../src/components/ResultView';
 import { UploadZone } from '../src/components/UploadZone';
+import { useRestoreLostFocus } from '../src/lib/focus';
 import { I18nContext, createTranslator } from '../src/lib/i18n';
 import type { UiLanguage } from '../src/lib/settings';
 import { sampleResult } from './fixtures';
@@ -120,6 +122,41 @@ describe('ResultView', () => {
     );
     expect(screen.queryByText('Summary')).toBeNull();
     expect(screen.getByRole('tab', { name: 'JSON' })).toBeInTheDocument();
+  });
+});
+
+describe('useRestoreLostFocus', () => {
+  function Phases() {
+    const [phase, setPhase] = useState<'empty' | 'ready'>('empty');
+    useRestoreLostFocus(phase);
+    return phase === 'empty' ? (
+      <button type="button" data-autofocus onClick={() => setPhase('ready')}>
+        Pick
+      </button>
+    ) : (
+      <>
+        <button type="button" data-autofocus>
+          Analyze
+        </button>
+        <button type="button" onClick={() => setPhase('empty')}>
+          Choose another
+        </button>
+      </>
+    );
+  }
+
+  it('leaves focus alone on first render', () => {
+    render(<Phases />);
+    expect(document.activeElement).toBe(document.body);
+  });
+
+  it('moves focus to the new main control when the focused one disappears', async () => {
+    const user = userEvent.setup();
+    render(<Phases />);
+    await user.click(screen.getByRole('button', { name: 'Pick' }));
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Analyze' }));
+    await user.click(screen.getByRole('button', { name: 'Choose another' }));
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Pick' }));
   });
 });
 

@@ -31,7 +31,12 @@ export function FilePanel({ file, pageCount, onAnalyze, onChooseAnother }: Props
       )}
       <div className="actions">
         {onAnalyze && (
-          <button type="button" className="button button--primary" onClick={onAnalyze}>
+          <button
+            type="button"
+            className="button button--primary"
+            onClick={onAnalyze}
+            data-autofocus
+          >
             {t('actions.analyze')}
           </button>
         )}

@@ -36,6 +36,7 @@ export function UploadZone({ disabled, onFile }: Props) {
         className="button button--primary"
         disabled={disabled}
         onClick={() => inputRef.current?.click()}
+        data-autofocus
       >
         {t('upload.button')}
       </button>

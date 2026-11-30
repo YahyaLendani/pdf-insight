@@ -56,7 +56,7 @@ export function ProgressPanel({ stage, startedAt, onCancel }: Props) {
         {t(STAGES[currentIndex]?.label ?? 'stage.reading')}
       </p>
       <div className="actions">
-        <button type="button" className="button" onClick={onCancel}>
+        <button type="button" className="button" onClick={onCancel} data-autofocus>
           {t('actions.cancel')}
         </button>
       </div>
