@@ -1,0 +1,18 @@
+{
+  "fileName": "month-table-synthetic.pdf",
+  "pageCount": 2,
+  "outputLanguage": "document",
+  "pages": [
+    {
+      "page": 1,
+      "text": "RAPORT Z PILOTAŻU USŁUGI NR 3/2026\nWarszawa, 15 lipca 2026 r.\nZamawiający: Nordwave Logistics sp. z o.o. Wykonawca: Kwadrat Software S.A.\n1. Pilotaż usługi trwał od 1 września 2025 r. do 28 lutego 2026 r.\n2. Umowa wdrożeniowa została zawarta 01.04.2026 r. i obowiązuje od 1 kwietnia 2026 r.\n3. Dane historyczne obejmują okres od 2019 r.\n4. Rozbudowa systemu jest planowana na III kwartał 2027 r., a przegląd architektury na Q4 2026.\n5. Średnia miesięczna dostępność w pilotażu wyniosła 99,75%, przy celu 99,5%.\n6. Następny przegląd raportu odbędzie się 30.09.2026 r."
+    },
+    {
+      "page": 2,
+      "text": "Tabela 1. Dostępność usługi w okresie pilotażu\nMiesiąc | Dostępność | Incydenty krytyczne | Zgłoszenia\nwrzesień 2025 | 99,82% | 0 | 41\npaździernik 2025 | 99,41% | 1 | 38\nlistopad 2025 | 99,95% | 0 | 29\ngrudzień 2025 | 99,63% | 1 | 33\nstyczeń 2026 | 99,90% | 0 | 27\nluty 2026 | 99,77% | 0 | 24\nTabela 2. Harmonogram dalszych prac\nOkres | Działanie\nmarzec 2026 | audyt bezpieczeństwa\n2027 | migracja danych archiwalnych\nI kwartał 2028 | wygaszenie starego systemu\nProtokół zatwierdzono 20 lipca 2026 r."
+    }
+  ],
+  "images": [],
+  "blankPages": [],
+  "unprocessedPages": []
+}

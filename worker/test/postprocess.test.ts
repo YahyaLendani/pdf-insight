@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { analysisResultSchema } from '../../shared/schema';
-import { amountAppearsInText, formatCandidates } from '../src/grounding';
+import { amountAppearsInText, formatCandidates, fullDatesInText } from '../src/grounding';
 import { modelOutputSchema, modelResponseJsonSchema } from '../src/modelOutput';
 import { buildResult, dedupeAmounts, dedupeStrings } from '../src/postprocess';
 import { buildDocumentParts, buildSystemInstruction } from '../src/prompt';
@@ -124,6 +124,138 @@ describe('buildResult', () => {
   it('does not warn when the cited amount is present', () => {
     const result = buildResult(parseOutput(), sampleRequest(), meta);
     expect(result.warnings.map((w) => w.code)).not.toContain('AMOUNT_NOT_LOCATED_IN_TEXT');
+  });
+});
+
+describe('date grounding: which full dates a text prints', () => {
+  const dates = (text: string) => [...fullDatesInText(text)].sort();
+
+  it('reads explicit full dates in Polish, English and numeric forms', () => {
+    expect(dates('Migracja obejmie dane od 1 stycznia 2014 r.')).toEqual(['2014-01-01']);
+    expect(dates('zawarta 01.04.2026 r.; aneks z 20.3.2026')).toEqual(['2026-03-20', '2026-04-01']);
+    expect(dates('signed on April 1, 2026 and the 1st of May 2026')).toEqual([
+      '2026-04-01',
+      '2026-05-01',
+    ]);
+    expect(dates('from 1 Apr. 2026; ISO 2026-04-02')).toEqual(['2026-04-01', '2026-04-02']);
+  });
+
+  it('reads every day of a printed range', () => {
+    expect(dates('od 1 do 30 kwietnia 2026 r.')).toEqual(['2026-04-01', '2026-04-30']);
+    expect(dates('1–3 June 2026')).toEqual(['2026-06-01', '2026-06-03']);
+  });
+
+  it('reads a day and month split by PDF line wrapping', () => {
+    expect(dates('rozwiązanej z dniem 31\ngrudnia 2025 r.')).toEqual(['2025-12-31']);
+  });
+
+  it('reads slashed dates both ways, since US documents put the month first', () => {
+    expect(dates('due 04/01/2026')).toEqual(['2026-01-04', '2026-04-01']);
+  });
+
+  it('finds nothing in month-only, year-only and quarter-only references', () => {
+    expect(dates('wrzesień 2025 | 99,82% | 0 | 41\nluty 2026 | 99,77% | 0 | 24')).toEqual([]);
+    expect(dates('od 2014 r.; III kwartał 2027 r.; Q4 2026; w marcu 2028 r.; 03.2026')).toEqual([]);
+    expect(dates('September 2025 | 99.82%\nQ3 2027; in March 2028')).toEqual([]);
+  });
+
+  it('does not join a table cell to the next row label across a line break', () => {
+    expect(dates('Incidents | 1\nSeptember 2025 | 99.82%')).toEqual([]);
+  });
+
+  it('rejects impossible calendar dates', () => {
+    expect(dates('31 lutego 2026, 31.04.2026')).toEqual([]);
+  });
+});
+
+describe('date grounding in buildResult', () => {
+  const request = sampleRequest({
+    pageCount: 3,
+    outputLanguage: 'document',
+    pages: [
+      {
+        page: 1,
+        text: 'Umowa zawarta 2 marca 2026 r. Pilotaż od 1 września 2025 r. Migracja obejmie dane od 1 stycznia 2014 r.',
+      },
+      {
+        page: 2,
+        text: 'Miesiąc | Dostępność\nwrzesień 2025 | 99,82%\npaździernik 2025 | 99,41%\nDane od 2019 r. Rozbudowa w III kwartale 2027 r.',
+      },
+    ],
+  });
+  const build = (overrides: Record<string, unknown>, req = request) =>
+    buildResult(parseOutput(overrides), req, meta);
+  const entry = (date: string, sourcePage: number | null, context = 'x') => ({
+    date,
+    context,
+    sourcePage,
+  });
+
+  it('omits month-only table rows given a day, and keeps explicit first-of-month dates', () => {
+    const result = build({
+      dates: [
+        entry('2026-03-02', 1, 'zawarcie umowy'),
+        entry('2014-01-01', 1, 'początek migracji'),
+        entry('2025-09-01', 2, 'wrzesień 2025 – dostępność'),
+        entry('2025-10-01', 2, 'październik 2025 – dostępność'),
+      ],
+    });
+    expect(result.dates.map((d) => d.date)).toEqual(['2026-03-02', '2014-01-01']);
+    expect(analysisResultSchema.safeParse(result).success).toBe(true);
+  });
+
+  it('omits days invented for year-only and quarter-only references', () => {
+    const result = build({ dates: [entry('2019-01-01', 2), entry('2027-07-01', 2)] });
+    expect(result.dates).toEqual([]);
+  });
+
+  it('does not let the same date printed on another page validate an invented table date', () => {
+    // Page 1 prints 1 września 2025 (the pilot start); page 2 only prints "wrzesień 2025".
+    const result = build({
+      dates: [entry('2025-09-01', 1, 'start pilotażu'), entry('2025-09-01', 2, 'wrzesień 2025')],
+    });
+    expect(result.dates).toEqual([entry('2025-09-01', 1, 'start pilotażu')]);
+  });
+
+  it('keeps dates cited from scanned pages, which cannot be checked', () => {
+    const withScan = {
+      ...request,
+      images: [{ page: 3, mimeType: 'image/jpeg' as const, data: btoa('placeholder image bytes') }],
+    };
+    const result = build({ dates: [entry('2026-03-20', 3, 'aneks nr 1')] }, withScan);
+    expect(result.dates).toHaveLength(1);
+    expect(result.warnings.map((w) => w.code)).toContain('SCANNED_PAGES_READ_VISUALLY');
+  });
+
+  it('checks unattributed dates against the whole text, unless a scanned page could hold them', () => {
+    const result = build({ dates: [entry('2014-01-01', null), entry('2025-10-01', null)] });
+    expect(result.dates.map((d) => d.date)).toEqual(['2014-01-01']);
+    const withScan = {
+      ...request,
+      images: [{ page: 3, mimeType: 'image/jpeg' as const, data: btoa('placeholder image bytes') }],
+    };
+    expect(build({ dates: [entry('2025-10-01', null)] }, withScan).dates).toHaveLength(1);
+  });
+
+  it('sets document.date to null when only a month is printed, keeps it when the day is', () => {
+    expect(build({ date: '2025-09-01' }).document.date).toBe('2025-09-01');
+    expect(build({ date: '2025-10-01' }).document.date).toBeNull();
+  });
+
+  it('leaves partial dates in the summary and key points at their printed precision', () => {
+    const summarySentences = [
+      'Dostępność mierzono od września 2025 r. do lutego 2026 r.',
+      'Rozbudowa jest planowana na III kwartał 2027 r.',
+      'Dane historyczne obejmują okres od 2019 r.',
+    ];
+    const result = build({ summarySentences, dates: [entry('2025-09-01', 2)] });
+    expect(result.summary).toBe(summarySentences.join(' '));
+    expect(result.dates).toEqual([]);
+  });
+
+  it('does not filter documents in languages whose month words are not known', () => {
+    const result = build({ language: 'de', dates: [entry('2025-10-01', 2)] });
+    expect(result.dates).toHaveLength(1);
   });
 });
 

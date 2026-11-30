@@ -8,7 +8,9 @@ import {
   AMENDMENT_PRINTED_DATES,
   AMENDMENT_TERMS,
   BARE_YEAR_ALLOWED_DATES,
+  MONTH_TABLE_PRINTED_DATES,
 } from '../scripts/fixture-specs';
+import { fullDatesInText as workerFullDates } from '../worker/src/grounding';
 import {
   checkAmendments,
   checkNoInventedDates,
@@ -30,6 +32,13 @@ describe('fixture specs match the fixture text', () => {
   });
   it('amendment fixture prints exactly the listed dates', () => {
     expect(printedDates('amendment-request.json')).toEqual([...AMENDMENT_PRINTED_DATES].sort());
+  });
+  it('month-table fixture prints exactly the listed dates on each page (Worker grounding)', () => {
+    for (const page of fixture('month-table-request.json').pages) {
+      expect([...workerFullDates(page.text)].sort()).toEqual(
+        [...(MONTH_TABLE_PRINTED_DATES[page.page] ?? [])].sort(),
+      );
+    }
   });
 });
 

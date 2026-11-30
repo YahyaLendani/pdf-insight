@@ -5,7 +5,7 @@ import type {
   DateEntry,
   Warning,
 } from '../../shared/schema';
-import { amountAppearsInText } from './grounding';
+import { DATE_GROUNDING_LANGUAGES, amountAppearsInText, fullDatesInText } from './grounding';
 import type { ModelOutput } from './modelOutput';
 
 /**
@@ -50,7 +50,8 @@ export function buildResult(
   const unprocessedPages = [...request.unprocessedPages].sort(byNumber);
 
   const amounts = dedupeAmounts(output.amounts);
-  const dates = dedupeDates(output.dates);
+  const grounded = groundDates(output, request);
+  const dates = dedupeDates(grounded.dates);
   const warnings: Warning[] = [];
 
   if (visualPages.length > 0) {
@@ -105,7 +106,7 @@ export function buildResult(
       type: output.type,
       title: output.title,
       originalTitle: output.originalTitle,
-      date: output.date,
+      date: grounded.documentDate,
     },
     summary: output.summarySentences.map(ensureSentenceEnd).join(' '),
     keyPoints: dedupeStrings(output.keyPoints),
@@ -171,6 +172,35 @@ export function dedupeDates(dates: DateEntry[]): DateEntry[] {
     seen.add(key);
     return true;
   });
+}
+
+/**
+ * Structured dates must be printed, to the day, on the page they cite. A date the model built
+ * from a year-, month- or quarter-only reference (a table row "wrzesień 2025" → 2025-09-01) is
+ * not printed there, so it is omitted; the schema has no partial-date form and a day is never
+ * invented. The same date printed on another page does not count. Dates cited from scanned pages
+ * have no text to check and are kept (the scanned-page warning covers them); so are all dates of
+ * documents in languages whose month words are not known here. Narrative text is not changed.
+ */
+export function groundDates(
+  output: Pick<ModelOutput, 'language' | 'date' | 'dates'>,
+  request: AnalyzeRequest,
+): { dates: DateEntry[]; documentDate: string | null } {
+  if (output.language === null || !DATE_GROUNDING_LANGUAGES.has(output.language)) {
+    return { dates: output.dates, documentDate: output.date };
+  }
+  const datesByPage = new Map(request.pages.map((p) => [p.page, fullDatesInText(p.text)]));
+  const anywhere = new Set([...datesByPage.values()].flatMap((set) => [...set]));
+  // An unattributed date may come from a scanned page, which cannot be checked.
+  const unattributedOk = (date: string) => anywhere.has(date) || request.images.length > 0;
+
+  const dates = output.dates.filter((entry) => {
+    if (entry.sourcePage === null) return unattributedOk(entry.date);
+    const printed = datesByPage.get(entry.sourcePage);
+    return printed === undefined || printed.has(entry.date);
+  });
+  const documentDate = output.date !== null && !unattributedOk(output.date) ? null : output.date;
+  return { dates, documentDate };
 }
 
 function findUngroundedAmountPages(amounts: Amount[], request: AnalyzeRequest): number[] {

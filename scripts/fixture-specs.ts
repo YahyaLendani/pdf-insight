@@ -19,3 +19,13 @@ export const AMENDMENT_PRINTED_DATES = [
   '2026-02-02', '2026-03-01', '2026-04-30', '2028-02-28',
   '2026-04-20', '2026-06-15', '2026-06-30', '2026-07-01',
 ]; // prettier-ignore
+
+/**
+ * month-table-request.json: day-precise dates printed on each page. Page 2 prints its table rows
+ * and plan rows only as months, years and quarters, and page 1 prints 1 September 2025, so a
+ * table row given as 2025-09-01 with page 2 is an invented date even though the date exists.
+ */
+export const MONTH_TABLE_PRINTED_DATES: Record<number, string[]> = {
+  1: ['2026-07-15', '2025-09-01', '2026-02-28', '2026-04-01', '2026-09-30'],
+  2: ['2026-07-20'],
+};
