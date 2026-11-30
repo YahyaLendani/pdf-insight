@@ -173,9 +173,13 @@ function Overview({ result }: { result: AnalysisResult }) {
             <table>
               <thead>
                 <tr>
-                  <th scope="col">{t('table.value')}</th>
+                  <th scope="col" className="num">
+                    {t('table.value')}
+                  </th>
                   <th scope="col">{t('table.context')}</th>
-                  <th scope="col">{t('table.page')}</th>
+                  <th scope="col" className="num">
+                    {t('table.page')}
+                  </th>
                 </tr>
               </thead>
               <tbody lang={result.outputLanguage}>
@@ -203,7 +207,9 @@ function Overview({ result }: { result: AnalysisResult }) {
                 <tr>
                   <th scope="col">{t('table.date')}</th>
                   <th scope="col">{t('table.context')}</th>
-                  <th scope="col">{t('table.page')}</th>
+                  <th scope="col" className="num">
+                    {t('table.page')}
+                  </th>
                 </tr>
               </thead>
               <tbody lang={result.outputLanguage}>

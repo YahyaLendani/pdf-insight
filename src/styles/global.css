@@ -12,8 +12,11 @@
   --danger-soft: #fdf0ee;
   --warning-soft: #fff7e6;
   --warning-border: #e3b341;
+  --info-soft: #eef3fb;
+  --info-border: #c3d0ea;
+  --selection: #c9d6f8;
   --radius: 10px;
-  --focus: 0 0 0 3px rgba(35, 79, 209, 0.35);
+  --control-height: 2.5rem;
   color-scheme: light;
   font-family:
     system-ui,
@@ -71,14 +74,19 @@ p {
   margin: 0 0 0.5rem;
 }
 
+/* A solid outline (not a box-shadow) stays visible in Windows high-contrast / forced colors. */
 :focus-visible {
-  outline: none;
-  box-shadow: var(--focus);
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }
 
 h2[tabindex='-1']:focus {
   outline: none;
-  box-shadow: none;
+}
+
+::selection {
+  background: var(--selection);
+  color: var(--text);
 }
 
 .visually-hidden {
@@ -171,7 +179,7 @@ select {
   border-radius: 6px;
   background: var(--surface);
   color: var(--text);
-  min-height: 2.25rem;
+  min-height: var(--control-height);
 }
 
 .card {
@@ -253,17 +261,21 @@ select {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-height: 2.5rem;
+  min-height: var(--control-height);
   padding: 0.5rem 1rem;
   border-radius: 6px;
   border: 1px solid var(--border);
   background: var(--surface);
   color: var(--text);
   cursor: pointer;
+  transition:
+    background-color 120ms ease-out,
+    border-color 120ms ease-out;
 }
 
 .button:hover:not(:disabled) {
   border-color: var(--text-muted);
+  background: var(--surface-muted);
 }
 
 .button:disabled {
@@ -283,7 +295,7 @@ select {
 }
 
 .button--small {
-  min-height: 2rem;
+  min-height: 2.25rem;
   padding: 0.25rem 0.75rem;
   font-size: 0.875rem;
 }
@@ -381,6 +393,12 @@ select {
     border-top-color: var(--accent);
     background: var(--accent-soft);
   }
+
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+  }
 }
 
 .result-header {
@@ -412,6 +430,8 @@ select {
 
 .tab {
   font: inherit;
+  font-weight: 600;
+  min-height: var(--control-height);
   padding: 0.5rem 1rem;
   border: 0;
   border-bottom: 3px solid transparent;
@@ -419,16 +439,31 @@ select {
   color: var(--text-muted);
   cursor: pointer;
   margin-bottom: -1px;
+  transition:
+    color 120ms ease-out,
+    border-color 120ms ease-out;
+}
+
+.tab:hover:not(.tab--active) {
+  color: var(--text);
+  border-bottom-color: var(--border);
 }
 
 .tab--active {
   color: var(--accent);
   border-bottom-color: var(--accent);
-  font-weight: 600;
 }
 
-.overview > section:first-child h3 {
-  margin-top: 0;
+/* Each result section is separated by a hairline, so summary and extracted data scan as blocks. */
+.overview h3 {
+  margin: 0 0 0.75rem;
+  font-size: 1.05rem;
+}
+
+.overview > section + section {
+  margin-top: 1.5rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--border);
 }
 
 .warnings ul {
@@ -436,19 +471,20 @@ select {
   padding: 0;
   margin: 0;
   display: grid;
-  gap: 0.4rem;
+  gap: 0.5rem;
 }
 
 .warning {
-  padding: 0.5rem 0.75rem;
-  border: 1px solid var(--border);
-  background: var(--surface-muted);
+  padding: 0.6rem 0.85rem;
+  border: 1px solid var(--info-border);
+  background: var(--info-soft);
   border-radius: 6px;
 }
 
 .warning--strong {
   border-color: var(--warning-border);
   background: var(--warning-soft);
+  font-weight: 500;
 }
 
 .summary {
@@ -548,6 +584,12 @@ th {
   font-size: 0.8rem;
   line-height: 1.45;
   white-space: pre;
+  scrollbar-color: #4a5468 #10151f;
+}
+
+.json-view ::selection {
+  background: #2f4a8a;
+  color: #ffffff;
 }
 
 .checkbox {
@@ -610,5 +652,20 @@ th {
 
   .dropzone {
     padding: 1.5rem 0.75rem;
+  }
+
+  th,
+  td {
+    padding: 0.5rem 0.6rem;
+  }
+}
+
+/* Comfortable touch targets (44 px) on touch screens. */
+@media (pointer: coarse) {
+  .button,
+  .button--small,
+  .tab,
+  select {
+    min-height: 2.75rem;
   }
 }
