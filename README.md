@@ -20,7 +20,7 @@ The full record is in [docs/VERIFICATION.md](docs/VERIFICATION.md), split into l
 - **Synthetic bare-year check (live):** in 4 runs, a text containing "od 2014 r.", a quarter and a month never produced an invented full date.
 - **Deployed browser:** with a fresh browser profile, the Polish reviewer URL worked end to end on a different PDF (a synthetic invoice), by mouse and by keyboard only. The runs covered the file picker button, a drop event, Analyze, the result (2.5–2.9 s), the JSON download (validated), a simulated network error with Retry, and the 360 px layout. The keyboard pass found focus being lost after phase changes; this was fixed and re-verified on the live site.
 - **Amendments (live, Worker `990f43a9`):** after the prompt fix, both successful contract runs stated 120 → 135 users and 12,300 → 13,100 PLN with their dates, and the Polish synthetic amendment case passed. The English synthetic case still gave the original values in a separate sentence labelled "Initially", which fails the strict check, and one contract request got a provider 502. Improved, not proven fixed.
-- **Pending:** the supplied sample PDF uploaded through the deployed page, by file dialog and by real drag-and-drop. The browser tool cannot use the OS file dialog, and Claude in Chrome was not connected. The sample has so far been tested only against the live API, with a payload built by the app's own extraction code. Manual steps are in section 5 of VERIFICATION.md.
+- **Supplied PDF in the live page (Claude in Chrome, Worker `990f43a9`):** 12 pages, Polish, 2026-03-12, page 11 read from the image, page 4 injection excluded, 120 → 135 users and 12,300 → 13,100 PLN stated with their dates, 13.0 s on the app timer, downloaded JSON valid. The extension set the file input directly. **Pending:** the native file dialog and a real OS drag, by hand (`docs/VERIFICATION.md` section 5).
 
 ## How it works
 
@@ -155,6 +155,7 @@ The pdf.js worker is imported with Vite's `?url` asset pipeline from the install
 - The Worker is on Cloudflare's free plan, so its CPU-time limit applies. The full sample stayed within it in testing.
 - Both services stay configured with no expiry: a workers.dev Worker and Pages deployed by a workflow. Availability over the next 14 days has not been observed. Things that could stop the AI step: the Gemini prepaid balance reaching $0 or a spend cap (Google documents HTTP 402; the app shows `AI_UNAVAILABLE`; not tested), the API key being revoked, the model being deprecated, or transient provider errors (one 502 was seen on 2026-11-30). There is no uptime monitor; the owner should check the balance in Google AI Studio and open the reviewer URL occasionally.
 - Summaries can still state an original term in a separate sentence from its amendment (see `docs/VERIFICATION.md` 3b).
+- Month-only table rows can be turned into first-of-month dates (the supplied PDF's page 5 table, in 2 of 3 contract results; see `docs/VERIFICATION.md` 3b and 4b).
 
 ## Handover walkthrough
 
