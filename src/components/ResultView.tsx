@@ -204,7 +204,8 @@ function Overview({ result }: { result: AnalysisResult }) {
           <ul className="points" lang={result.outputLanguage}>
             {result.keyPoints.map((point, index) => (
               <li key={index}>
-                <Icon name="check" />
+                {/* A neutral bullet: a tick would suggest the AI-generated point was verified. */}
+                <span className="point-marker" aria-hidden="true" />
                 <span>{point}</span>
               </li>
             ))}
