@@ -12,7 +12,10 @@
     // The account's github.io host redirects to its custom domain, so both origins are listed.
     // worker/.dev.vars overrides this for local development.
     "ALLOWED_ORIGINS": "https://yahyalendani.github.io,https://yahyalendani.me",
-    "GEMINI_MODEL": "gemini-2.5-flash",
+    // Stable model as of 2026-11 (gemini-2.5-flash is deprecated and reroutes on 2026-12-01).
+    "GEMINI_MODEL": "gemini-3.8-flash",
+    // Lowest level 3.8 Flash accepts ("minimal" is rejected); keeps latency well under 30 s.
+    "GEMINI_THINKING_LEVEL": "low",
   },
   "ratelimits": [
     {
