@@ -15,12 +15,13 @@ _Screenshot of the deployed app (English UI, 1200×900) after analyzing a synthe
 
 The full record is in [docs/VERIFICATION.md](docs/VERIFICATION.md), split into local tests, live provider tests and deployed-browser tests.
 
-- **Local:** `npm run check` passes (format, lint, typecheck, 114 Vitest tests, including deterministic checkers for amendments and invented dates with negative controls).
+- **Local:** `npm run check` passes (format, lint, typecheck, 130 Vitest tests, including date-grounding tests and deterministic checkers for amendments and invented dates with negative controls).
 - **Live provider:** the supplied 12-page sample was sent through the deployed Worker to Gemini several times. Every result passed schema validation. Page 11 was read from its image, with coverage reported as full. The page 4 hidden instruction produced neither an "invalid contract" claim nor a 1 PLN amount, and the result flags it as excluded instruction-like text. Each run took 7.6–10.1 s of API time.
 - **Synthetic bare-year check (live):** in 4 runs, a text containing "od 2014 r.", a quarter and a month never produced an invented full date.
 - **Deployed browser:** with a fresh browser profile, the Polish reviewer URL worked end to end on a different PDF (a synthetic invoice), by mouse and by keyboard only. The runs covered the file picker button, a drop event, Analyze, the result (2.5–2.9 s), the JSON download (validated), a simulated network error with Retry, and the 360 px layout. The keyboard pass found focus being lost after phase changes; this was fixed and re-verified on the live site.
 - **Amendments (live, Worker `990f43a9`):** after the prompt fix, both successful contract runs stated 120 → 135 users and 12,300 → 13,100 PLN with their dates, and the Polish synthetic amendment case passed. The English synthetic case still gave the original values in a separate sentence labelled "Initially", which fails the strict check, and one contract request got a provider 502. Improved, not proven fixed.
 - **Supplied PDF in the live page (Claude in Chrome, Worker `990f43a9`):** 12 pages, Polish, 2026-03-12, page 11 read from the image, page 4 injection excluded, 120 → 135 users and 12,300 → 13,100 PLN stated with their dates, 13.0 s on the app timer, downloaded JSON valid. The extension set the file input directly. **Pending:** the native file dialog and a real OS drag, by hand (`docs/VERIFICATION.md` section 5).
+- **Date precision (commit `3cbbcb5`, Worker `c98819da`):** before the fix, 2 of 3 contract results turned the page 5 month-only table rows into first-of-month dates. The Worker now keeps a date only when it is printed to the day on the page it cites. On the saved pre-fix outputs it drops exactly those 6 rows and keeps every printed date, including `2014-01-01`. After deployment, 5 live runs (contract pl/en, a synthetic month table pl/en, the bare-year case) and a new live-page download (13.6 s) contained only printed dates or dates from scanned page 11. See `docs/VERIFICATION.md` 3d and 4c.
 
 ## How it works
 
@@ -74,7 +75,7 @@ All keys from the brief are present and required. The schema adds documented ext
 - `warnings[]`: a code, a message and pages.
 - `processing`: `method` (`text` | `text+vision`), `coverage` (`full` | `partial`), `textPages`, `visualPages`, `blankPages`, `unprocessedPages`, `model` and `modelCalls`.
 
-The schema checks real calendar dates, ISO 4217 currencies, ISO 639-1 languages, finite amounts, 3–5 summary sentences and 3–7 key points. Schema validity does not prove the facts are correct. As an extra check, the Worker searches for each amount in the text of the page it cites and adds `AMOUNT_NOT_LOCATED_IN_TEXT` when the amount is missing. The amount stays in the result: values written as words, such as "4,2 mln zł", legitimately trigger this warning.
+The schema checks real calendar dates, ISO 4217 currencies, ISO 639-1 languages, finite amounts, 3–5 summary sentences and 3–7 key points. Schema validity does not prove the facts are correct. Each `dates[]` entry must be printed to the day on the text page it cites, or it is omitted: a month-, quarter- or year-only reference is never turned into a date. Dates from scanned pages cannot be checked this way and are kept. As an extra check, the Worker searches for each amount in the text of the page it cites and adds `AMOUNT_NOT_LOCATED_IN_TEXT` when the amount is missing. The amount stays in the result: values written as words, such as "4,2 mln zł", legitimately trigger this warning.
 
 ## Prerequisites
 
@@ -155,7 +156,7 @@ The pdf.js worker is imported with Vite's `?url` asset pipeline from the install
 - The Worker is on Cloudflare's free plan, so its CPU-time limit applies. The full sample stayed within it in testing.
 - Both services stay configured with no expiry: a workers.dev Worker and Pages deployed by a workflow. Availability over the next 14 days has not been observed. Things that could stop the AI step: the Gemini prepaid balance reaching $0 or a spend cap (Google documents HTTP 402; the app shows `AI_UNAVAILABLE`; not tested), the API key being revoked, the model being deprecated, or transient provider errors (one 502 was seen on 2026-11-30). There is no uptime monitor; the owner should check the balance in Google AI Studio and open the reviewer URL occasionally.
 - Summaries can still state an original term in a separate sentence from its amendment (see `docs/VERIFICATION.md` 3b).
-- Month-only table rows can be turned into first-of-month dates (the supplied PDF's page 5 table, in 2 of 3 contract results; see `docs/VERIFICATION.md` 3b and 4b).
+- Date grounding works per page, not per position: an invented date passes if the same day is printed elsewhere on the cited page. Dates on scanned pages, dates in documents in languages other than Polish and English, and dates in the summary and key points are not filtered. A real date in an unrecognised form (a Roman-numeral month, a two-digit year) is dropped from `dates[]`. See `docs/VERIFICATION.md` 3d.
 
 ## Handover walkthrough
 
@@ -171,7 +172,7 @@ The pdf.js worker is imported with Vite's `?url` asset pipeline from the install
 - `worker/src/analyze.ts`: the request budget.
 - `worker/src/gemini.ts`: the provider adapter, which maps HTTP errors, refusals and truncation to error codes.
 - `worker/src/prompt.ts`: the system instruction and the fenced document parts.
-- `worker/src/postprocess.ts` and `worker/src/grounding.ts`: consistency checks, warnings and amount grounding.
+- `worker/src/postprocess.ts` and `worker/src/grounding.ts`: consistency checks, warnings, amount grounding and date grounding.
 
 **Request lifecycle**
 
