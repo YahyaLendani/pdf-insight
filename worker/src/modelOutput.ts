@@ -75,10 +75,10 @@ export const modelOutputSchema = z
 export type ModelOutput = z.infer<typeof modelOutputSchema>;
 
 const nullable = (type: string) => ({ type: [type, 'null'] });
-const stringArray = (maxItems: number) => ({
+const stringArray = (maxItems?: number) => ({
   type: 'array',
   items: { type: 'string' },
-  maxItems,
+  ...(maxItems === undefined ? {} : { maxItems }),
 });
 const sourcePage = {
   ...nullable('integer'),
@@ -89,6 +89,10 @@ const sourcePage = {
  * JSON Schema handed to Gemini's structured-output mode (`responseJsonSchema`). It constrains
  * decoding; the Zod schema above is still the authority because provider-side constraints are
  * not a validation guarantee. A unit test keeps the two key sets in sync.
+ *
+ * Keep it small: Gemini compiles the schema into a decoding state machine and rejects (400
+ * "too many states for serving") or stalls on schemas with long array limits, especially nested
+ * ones. Large caps (amounts, dates, entities) are therefore enforced only by Zod.
  */
 export const modelResponseJsonSchema = {
   type: 'object',
@@ -104,11 +108,10 @@ export const modelResponseJsonSchema = {
     date: { ...nullable('string'), description: 'Principal document date, YYYY-MM-DD.' },
     summarySentences: stringArray(5),
     keyPoints: stringArray(7),
-    organizations: stringArray(100),
-    people: stringArray(100),
+    organizations: stringArray(),
+    people: stringArray(),
     amounts: {
       type: 'array',
-      maxItems: 200,
       items: {
         type: 'object',
         properties: {
@@ -122,7 +125,6 @@ export const modelResponseJsonSchema = {
     },
     dates: {
       type: 'array',
-      maxItems: 200,
       items: {
         type: 'object',
         properties: {
@@ -133,10 +135,9 @@ export const modelResponseJsonSchema = {
         required: ['date', 'context', 'sourcePage'],
       },
     },
-    keywords: stringArray(30),
+    keywords: stringArray(),
     instructionLikeContent: {
       type: 'array',
-      maxItems: 20,
       items: {
         type: 'object',
         properties: { page: { type: 'integer' }, description: { type: 'string' } },

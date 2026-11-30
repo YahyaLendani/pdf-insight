@@ -152,6 +152,22 @@ describe('model output schema', () => {
     expect(jsonKeys).toEqual(zodKeys);
     expect([...modelResponseJsonSchema.required].sort()).toEqual(zodKeys);
   });
+
+  it('keeps the provider JSON schema small enough for Gemini to serve', () => {
+    // Live Gemini rejected an earlier version (400 "too many states for serving") because of
+    // maxItems 100-200 on nested arrays. Only small caps and no regex matchers are allowed.
+    const limits: number[] = [];
+    const visit = (node: unknown) => {
+      if (typeof node !== 'object' || node === null) return;
+      for (const [key, value] of Object.entries(node)) {
+        if (key === 'maxItems' && typeof value === 'number') limits.push(value);
+        expect(['pattern', 'format', 'minLength', 'maxLength']).not.toContain(key);
+        visit(value);
+      }
+    };
+    visit(modelResponseJsonSchema);
+    expect(Math.max(...limits)).toBeLessThanOrEqual(7);
+  });
 });
 
 describe('prompt construction', () => {
