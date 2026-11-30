@@ -7,7 +7,13 @@
 export function amountAppearsInText(value: number, text: string): boolean {
   // NBSP, narrow NBSP and thin space are common thousands separators in Polish documents.
   const normalized = text.replace(/[\u00a0\u202f\u2009]/g, ' ');
-  return formatCandidates(value).some((candidate) => containsNumber(normalized, candidate));
+  // PDF line wrapping can split a grouped number ("295\n200,00 zł"). The joined variant is
+  // checked in addition to the original, so a value at the start of a line that follows a
+  // number still matches.
+  const variants = [normalized, normalized.replace(/(\d)\n(?=\d)/g, '$1 ')];
+  return formatCandidates(value).some((candidate) =>
+    variants.some((variant) => containsNumber(variant, candidate)),
+  );
 }
 
 /** All spellings we accept for a value: 68080.5 -> "68 080,50", "68080.50", "68,080.50", ... */

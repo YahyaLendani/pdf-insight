@@ -18,6 +18,13 @@ describe('amount grounding', () => {
     expect(amountAppearsInText(68080.5, 'Fee: 68080,5 PLN')).toBe(true);
   });
 
+  it('finds a grouped number that PDF line wrapping split across lines', () => {
+    // Found in a live run: the sample's page 4 text layer reads "(295\n200,00 zł za 24 miesiące)".
+    expect(amountAppearsInText(295200, 'abonament 12 300,00 zł/mies. (295\n200,00 zł')).toBe(true);
+    expect(amountAppearsInText(12300, 'Rok 2026\n12 300,00 zł')).toBe(true);
+    expect(amountAppearsInText(2612300, 'Rok 2026\n12 300,00 zł')).toBe(false);
+  });
+
   it('does not match inside a longer number', () => {
     expect(amountAppearsInText(68080.5, '168 080,50 zł')).toBe(false);
     expect(amountAppearsInText(1, 'Kara 11 PLN')).toBe(false);
