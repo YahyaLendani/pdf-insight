@@ -72,5 +72,6 @@ These came from the product's live output, not from the assistant's code:
 
 - Optional items vary between runs. For example, English run 3 did not list the 310,000 PLN rejected option or the "advance due 14 days after signing" rule, while other runs did. This is allowed by the selective extraction contract.
 - The Polish summary of one run contains a typo ("zmiejszonym").
+- In the deployed smoke test of the redesign (`docs/VERIFICATION.md` 4i), the Polish summary said the monthly fee was changed by annex 1 without giving the new 13,100 PLN; key point 3 gave both values with their dates. The Worker was not changed in that release.
 
 See `docs/VERIFICATION.md`.
