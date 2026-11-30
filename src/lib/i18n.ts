@@ -15,7 +15,7 @@ const en = {
     'Document language writes the summary and values in the language of the PDF, as the original brief requires.',
   'privacy.title': 'How your file is handled',
   'privacy.body':
-    "Your PDF is processed in this browser. Extracted text, and images of scanned pages when needed, are sent to our analysis API and to Google's Gemini API to produce the result. The service uses Gemini's free tier, where Google may use submitted content to improve its products, so do not upload confidential documents.",
+    "Your PDF is processed in this browser. Extracted text, and images of scanned pages when needed, are sent to our analysis API (Cloudflare Workers) and to Google's Gemini API to produce the result; our API stores nothing. The service uses Gemini's paid tier: Google does not use submitted content to improve its products, but may keep it for up to 55 days for abuse monitoring. Do not upload confidential documents.",
   'upload.title': 'Choose a PDF',
   'upload.drop': 'Drag and drop a PDF here, or',
   'upload.dropActive': 'Drop the PDF to select it',
@@ -118,7 +118,7 @@ const pl: Dictionary = {
     'Język dokumentu: podsumowanie i wartości powstają w języku pliku PDF, zgodnie z oryginalnym briefem.',
   'privacy.title': 'Jak przetwarzamy plik',
   'privacy.body':
-    'Plik PDF jest przetwarzany w tej przeglądarce. Wyodrębniony tekst, a w razie potrzeby obrazy zeskanowanych stron, trafiają do naszego API analizy i do Gemini API firmy Google, które tworzy wynik. Usługa korzysta z bezpłatnego planu Gemini, w którym Google może wykorzystywać przesłane treści do ulepszania swoich produktów, dlatego nie wgrywaj poufnych dokumentów.',
+    'Plik PDF jest przetwarzany w tej przeglądarce. Wyodrębniony tekst, a w razie potrzeby obrazy zeskanowanych stron, trafiają do naszego API analizy (Cloudflare Workers) i do Gemini API firmy Google, które tworzy wynik; nasze API niczego nie zapisuje. Usługa korzysta z płatnego planu Gemini: Google nie wykorzystuje przesłanych treści do ulepszania swoich produktów, ale może je przechowywać do 55 dni w celu wykrywania nadużyć. Nie wgrywaj poufnych dokumentów.',
   'upload.title': 'Wybierz plik PDF',
   'upload.drop': 'Przeciągnij i upuść plik PDF tutaj albo',
   'upload.dropActive': 'Upuść plik PDF, aby go wybrać',
