@@ -80,6 +80,7 @@ export async function callGemini(
       signal: input.signal,
     });
   } catch (error) {
+    console.error('Gemini request failed', error instanceof Error ? error.name : 'unknown');
     return { kind: 'failure', code: isAbortOrTimeout(error) ? 'AI_TIMEOUT' : 'AI_UNAVAILABLE' };
   }
 
@@ -88,10 +89,21 @@ export async function callGemini(
     payload = await response.json();
   } catch (error) {
     if (isAbortOrTimeout(error)) return { kind: 'failure', code: 'AI_TIMEOUT' };
+    console.error('Gemini returned a non-JSON body', response.status);
     return { kind: 'failure', code: 'AI_UNAVAILABLE' };
   }
 
-  if (!response.ok) return mapHttpFailure(response.status, payload);
+  if (!response.ok) {
+    // Diagnostics only: HTTP status, Google's error status and the start of its message. Google
+    // error messages describe the request shape, never echo the API key or document content.
+    console.error(
+      'Gemini HTTP error',
+      response.status,
+      readErrorStatus(payload),
+      readErrorMessage(payload).slice(0, 300),
+    );
+    return mapHttpFailure(response.status, payload);
+  }
   return interpretCandidate(payload);
 }
 
@@ -145,6 +157,13 @@ function collectText(content: unknown): string {
 function readErrorMessage(payload: unknown): string {
   if (isRecord(payload) && isRecord(payload.error) && typeof payload.error.message === 'string') {
     return payload.error.message;
+  }
+  return '';
+}
+
+function readErrorStatus(payload: unknown): string {
+  if (isRecord(payload) && isRecord(payload.error) && typeof payload.error.status === 'string') {
+    return payload.error.status;
   }
   return '';
 }
