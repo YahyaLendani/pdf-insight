@@ -69,10 +69,13 @@ export const DATE_GROUNDING_LANGUAGES = new Set(['pl', 'en']);
 const MONTH = Object.keys(MONTH_WORDS)
   .sort((a, b) => b.length - a.length)
   .join('|');
-// A day, optionally followed by more days of a range or list on the same line:
+// A day, optionally followed by a bounded number of days of a range or list on the same line:
 // "1", "1.", "1st", "1–15", "od 1 do 30", "1 i 2", "1 and 2".
+// Bounding the repetition prevents quadratic backtracking on long repeated day-separator runs
+// such as "1-1-1-..." when no month word follows.
+const MAX_EXTRA_DAYS_IN_LIST = 6;
 const DAY = String.raw`\d{1,2}(?:st|nd|rd|th)?\.?`;
-const DAY_LIST = String.raw`${DAY}(?:[ \t]*(?:[-–—]|i|do|and|to|until|through)[ \t]*${DAY})*`;
+const DAY_LIST = String.raw`${DAY}(?:[ \t]*(?:[-–—]|i|do|and|to|until|through)[ \t]*${DAY}){0,${MAX_EXTRA_DAYS_IN_LIST}}`;
 // PDF line wrapping can put the day and the month on two lines ("z dniem 31\ngrudnia 2025").
 // That join is refused when either line is a table row (cells joined by " | "), so a cell that
 // ends in a number above a row label like "September 2025 | 99.8%" is not read as a date.

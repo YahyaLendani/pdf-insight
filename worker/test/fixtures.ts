@@ -91,6 +91,7 @@ export interface RecordedCall {
 /** Deps whose fetch replays the given responses in order and records every model call. */
 export function makeDeps(responders: (() => Promise<Response>)[]) {
   const calls: RecordedCall[] = [];
+  let nonceCount = 0;
   const deps: AnalyzeDeps = {
     fetch: (url, init) => {
       calls.push({ url, init, body: typeof init.body === 'string' ? init.body : '' });
@@ -99,7 +100,10 @@ export function makeDeps(responders: (() => Promise<Response>)[]) {
       return responder();
     },
     now: () => Date.now(),
-    nonce: () => 'testnonce123',
+    nonce: () => {
+      nonceCount += 1;
+      return nonceCount === 1 ? 'testnonce123' : `testnonce123_r${nonceCount}`;
+    },
   };
   return { deps, calls };
 }

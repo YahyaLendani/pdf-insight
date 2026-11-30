@@ -10,9 +10,16 @@ const ENABLED_KEY = 'pdf-insight:history-enabled';
 const ENTRIES_KEY = 'pdf-insight:history:v1';
 export const MAX_HISTORY_ENTRIES = 10;
 
+const validTimestampSchema = z
+  .string()
+  .trim()
+  .min(1)
+  .max(40)
+  .refine((value) => Number.isFinite(Date.parse(value)), 'Expected a valid timestamp');
+
 const entrySchema = z.object({
   id: z.string().min(1).max(64),
-  savedAt: z.string().max(40),
+  savedAt: validTimestampSchema,
   result: analysisResultSchema,
 });
 export type HistoryEntry = z.infer<typeof entrySchema>;

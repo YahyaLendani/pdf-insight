@@ -40,9 +40,10 @@ export async function openPdf(data: ArrayBuffer): Promise<PDFDocumentProxy> {
   try {
     const doc = await Promise.race([task.promise, timeout]);
     if (doc.numPages < 1) throw new AppError('EMPTY_DOCUMENT');
+    if (doc.numPages > LIMITS.maxPages) throw new AppError('DOCUMENT_TOO_LONG');
     return doc;
   } catch (error) {
-    void task.destroy();
+    void Promise.resolve(task.destroy()).catch(() => undefined);
     if (error instanceof AppError) throw error;
     if (error instanceof PasswordException) throw new AppError('PASSWORD_PROTECTED');
     if (error instanceof InvalidPDFException) throw new AppError('INVALID_PDF');
@@ -63,6 +64,7 @@ export async function extractPages(
   doc: PDFDocumentProxy,
   signal: AbortSignal,
 ): Promise<ExtractedPage[]> {
+  if (doc.numPages > LIMITS.maxPages) throw new AppError('DOCUMENT_TOO_LONG');
   const raw: { page: number; kind: PageKind; lines: string[] }[] = [];
   for (let pageNumber = 1; pageNumber <= doc.numPages; pageNumber += 1) {
     signal.throwIfAborted();
