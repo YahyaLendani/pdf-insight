@@ -1,0 +1,7 @@
+node_modules
+dist
+coverage
+.wrangler
+.wrangler-dry-run
+fixtures-local
+package-lock.json
