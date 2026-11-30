@@ -8,6 +8,7 @@
   - web search and page fetching, to check the current Gemini, pdf.js, Vite and Cloudflare documentation and the Gemini API terms
   - the desktop app's built-in browser pane, for local and deployed browser tests and the screenshot
   - Claude in Chrome (browser extension), to load the supplied PDF into the live page, run it and download the JSON (it sets the file input directly; it does not use the OS dialog or a real drag)
+- For the UI redesign ("Direction B"): the Impeccable design skill in Claude Code (design brief, two mock directions, a finish-review sub-agent and a documentation sub-agent that wrote `DESIGN.md`), and Playwright with Chrome for the mocked browser tests and the local-build runs against the real API (`docs/VERIFICATION.md` 4h)
 - **ChatGPT** (OpenAI) prepared the English build prompt from the employer's brief, and reviewed the disputed `2014-01-01` date against page 9 of the contract. The exact ChatGPT model was not recorded.
 - **ChatGPT / Codex** (OpenAI) ran an independent live-browser check against commit `d088327` and bundle `index-BI6R04Bm.js`. It produced two real browser downloads of the supplied contract (10.2 s and 8.6 s on the app timer), found the superseded-user-count problem in the first one, and prepared a documentation patch (`pdf-insight-final-verification.patch`, local commit `56bb32c`, never pushed). The patch file and the evidence JSON files were **not available on this machine**, so they were not inspected or applied; their findings are cited here from the hand-over notes only. The exact model was not recorded.
 - **Google Antigravity** (a Gemini-based coding agent; the owner calls this review "Gemini Neon"; the exact model was not recorded) did two security and code review passes in its own clone:
@@ -29,6 +30,7 @@ These are the project owner's instructions to the coding assistant, in short exc
    - test the deployed site from a fresh browser
    - write the docs from evidence
 3. **Setup decisions the assistant asked about.** Answers: use the workers.dev subdomain `yahyalendani`; "Billing is linked" for the Gemini project; create and push the public repository `pdf-insight`.
+4. **UI redesign:** "Use the Impeccable skill to give PDF Insight a distinctive visual identity." It asked for two directions first and a choice before implementing, presentation-only changes, no new dependencies, no remote fonts, and no merge or deploy before visual approval. The owner chose "Direction B" and later approved the visual result.
 
 ## AI mistakes and how they were caught
 
@@ -58,6 +60,11 @@ Each mistake was made by the coding assistant (me) and found by a test, a typech
 | A scripted edit wrote literal no-break spaces into a regex a third time (`worker/src/grounding.ts`) | ESLint `no-irregular-whitespace` | Replaced it with `[^\S\n]`, which needs no escapes |
 | Unbounded `*` in `DAY_LIST` (`worker/src/grounding.ts`, introduced in `3cbbcb5`) caused quadratic backtracking on repeated day-separator input (30 KB `"1-".repeat(15000)` took ~1.59 s in Node 24) | Security re-audit and local benchmark (`scripts/bench-grounding.ts`) | Bounded `DAY_LIST` to at most 6 extra day tokens (`{0,6}`); 30 KB dropped to 1.39 ms and 160 KB to 7.36 ms. Added limit-size adversarial tests (`3e3de9e`) |
 | `openPdf()` (`src/lib/pdf.ts`) did not reject PDFs above `LIMITS.maxPages` before `extractPages()` looped over every page, and `HistoryPanel` threw `RangeError` if `localStorage` held an unparseable `savedAt` timestamp | Security re-audit of client limits and storage handling | Added fail-fast `doc.numPages > LIMITS.maxPages` check with `task.destroy()` cleanup (`tests/pdf.test.ts`), plus `savedAt` schema validation and resilient rendering (`src/lib/history.ts`, `src/components/HistoryPanel.tsx`) in `3e3de9e` |
+| Built the preview from Git Bash, whose path conversion turned the base path `/pdf-insight/` into `/Program Files/Git/pdf-insight/` | The mocked browser suite's asset-path check (404 on the bundle, no upload area) | Build from PowerShell only; the asset-path check stays in the suite |
+| A 100-character unbroken keyword pushed the redesigned mobile result 438 px wider than the screen | The edge-case browser suite (dense synthetic result) | `overflow-wrap` on keywords, summary, key points and warning text; suite re-run PASS 36/36 |
+| The redesigned desktop result left a ~370 px empty column above the tables, dropped the approved mock's numbered table captions, and framed the error sheet more heavily than the Retry action | Independent design review (finish-review sub-agent) | Entities moved into the article body, captions numbered, error sheet given the standard hairline; all browser suites re-run |
+| Told the documentation sub-agent that review icons use the coral colour; the code uses the darker coral text colour | The sub-agent derived `DESIGN.md` from the code and reported the mismatch | `DESIGN.md` records the colours as built |
+| The visible local-build test script omitted the `.mjs` MIME type, so the pdf.js worker did not load and the file page never opened | The script timed out before Analyze (no model call) | Added the MIME type; the single real run then passed (4h) |
 
 ## Observations about the model's output
 
