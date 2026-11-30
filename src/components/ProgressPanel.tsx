@@ -16,7 +16,10 @@ interface Props {
   onCancel: () => void;
 }
 
-/** Honest stage list with a real elapsed timer; no invented percentage for model progress. */
+/**
+ * The real stages set like a table of contents, with a real elapsed timer; no invented
+ * percentage for model progress.
+ */
 export function ProgressPanel({ stage, startedAt, onCancel }: Props) {
   const { t, locale } = useI18n();
   const [now, setNow] = useState(() => performance.now());
@@ -28,7 +31,9 @@ export function ProgressPanel({ stage, startedAt, onCancel }: Props) {
 
   return (
     <section className="progress-panel" aria-labelledby="progress-heading">
-      <h2 id="progress-heading">{t('progress.title')}</h2>
+      <h3 id="progress-heading" className="section-heading">
+        {t('progress.title')}
+      </h3>
       <ol className="stages">
         {STAGES.map((item, index) => {
           const status =
@@ -39,23 +44,26 @@ export function ProgressPanel({ stage, startedAt, onCancel }: Props) {
               className={`stage stage--${status}`}
               aria-current={status === 'current' ? 'step' : undefined}
             >
-              <span className="stage-marker" aria-hidden="true" />
-              <span>{t(item.label)}</span>
-              {status === 'current' && (
-                <span className="visually-hidden"> ({t('stage.current')})</span>
-              )}
-              {status === 'done' && <span className="visually-hidden"> ({t('stage.done')})</span>}
+              <span className="stage-name">{t(item.label)}</span>
+              <span className="stage-leader" aria-hidden="true" />
+              <span className="stage-status">
+                {status === 'current'
+                  ? t('stage.current')
+                  : status === 'done'
+                    ? t('stage.done')
+                    : ''}
+              </span>
             </li>
           );
         })}
       </ol>
-      <p className="hint" aria-hidden="true">
-        {t('progress.elapsed', { seconds: formatSeconds(Math.max(0, now - startedAt), locale) })}
-      </p>
-      <p className="visually-hidden" role="status">
-        {t(STAGES[currentIndex]?.label ?? 'stage.reading')}
-      </p>
-      <div className="actions">
+      <div className="progress-foot">
+        <p className="elapsed" aria-hidden="true">
+          {t('progress.elapsed', { seconds: formatSeconds(Math.max(0, now - startedAt), locale) })}
+        </p>
+        <p className="visually-hidden" role="status">
+          {t(STAGES[currentIndex]?.label ?? 'stage.reading')}
+        </p>
         <button type="button" className="button" onClick={onCancel} data-autofocus>
           {t('actions.cancel')}
         </button>

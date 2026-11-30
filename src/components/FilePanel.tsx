@@ -1,29 +1,27 @@
+import type { ReactNode } from 'react';
 import { formatBytes } from '../lib/format';
 import { useI18n } from '../lib/i18n';
-import { Icon } from './Icon';
 
 interface Props {
   file: File;
   pageCount: number | null;
   onAnalyze: (() => void) | null;
   onChooseAnother: () => void;
+  /** Progress for this file, set on the same page while it is being analyzed. */
+  children?: ReactNode;
 }
 
-/** The selected PDF as a document card: name, size, pages and the next action. */
-export function FilePanel({ file, pageCount, onAnalyze, onChooseAnother }: Props) {
+/** The selected PDF as a title page: its name, size and pages, then the next action. */
+export function FilePanel({ file, pageCount, onAnalyze, onChooseAnother, children }: Props) {
   const { t, locale } = useI18n();
   return (
-    <section className="doc-card" aria-labelledby="file-heading">
-      <span className="doc-thumb" aria-hidden="true">
-        <Icon name="document" />
-        <span className="doc-thumb-label">PDF</span>
-      </span>
-      <div className="doc-body">
-        <h2 id="file-heading" className="doc-heading">
-          {t('file.selected')}
-        </h2>
+    <section className="file-page" aria-labelledby="file-heading">
+      <h2 id="file-heading" className="display display--small">
+        {t('file.selected')}
+      </h2>
+      <div className="sheet">
         <p className="file-name">{file.name}</p>
-        <dl className="doc-meta">
+        <dl className="file-meta">
           <div>
             <dt>{t('file.size')}</dt>
             <dd>{formatBytes(file.size, locale)}</dd>
@@ -38,21 +36,24 @@ export function FilePanel({ file, pageCount, onAnalyze, onChooseAnother }: Props
             {t('file.opening')}
           </p>
         )}
-      </div>
-      <div className="actions doc-actions">
-        {onAnalyze && (
-          <button
-            type="button"
-            className="button button--primary button--large"
-            onClick={onAnalyze}
-            data-autofocus
-          >
-            {t('actions.analyze')}
-          </button>
+        {children}
+        {(onAnalyze || !children) && (
+          <div className="actions">
+            {onAnalyze && (
+              <button
+                type="button"
+                className="button button--primary button--large"
+                onClick={onAnalyze}
+                data-autofocus
+              >
+                {t('actions.analyze')}
+              </button>
+            )}
+            <button type="button" className="button button--text" onClick={onChooseAnother}>
+              {t('actions.chooseAnother')}
+            </button>
+          </div>
         )}
-        <button type="button" className="button" onClick={onChooseAnother}>
-          {t('actions.chooseAnother')}
-        </button>
       </div>
     </section>
   );

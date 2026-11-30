@@ -21,24 +21,28 @@ export function ErrorPanel({ code, retryAfterSeconds, canRetry, onRetry, onChoos
 
   return (
     <section className="error-panel" role="alert" aria-labelledby="error-heading">
-      <h2 id="error-heading" className="panel-heading" ref={headingRef} tabIndex={-1}>
-        <Icon name="alert" />
+      <h2 id="error-heading" className="display display--small" ref={headingRef} tabIndex={-1}>
         {t('error.title')}
       </h2>
-      <p>{error(code)}</p>
-      {retryAfterSeconds !== undefined && retryAfterSeconds > 0 && (
-        <p className="hint">≈ {retryAfterSeconds} s</p>
-      )}
-      <p className="hint mono">{code}</p>
-      <div className="actions">
-        {canRetry && (
-          <button type="button" className="button button--primary" onClick={onRetry}>
-            {t('actions.retry')}
-          </button>
+      <div className="sheet sheet--error">
+        <p className="error-message">
+          <Icon name="octagon" className="error-icon" />
+          <span>{error(code)}</span>
+        </p>
+        {retryAfterSeconds !== undefined && retryAfterSeconds > 0 && (
+          <p className="hint">≈ {retryAfterSeconds} s</p>
         )}
-        <button type="button" className="button" onClick={onChooseAnother}>
-          {t('actions.chooseAnother')}
-        </button>
+        <p className="hint mono">{code}</p>
+        <div className="actions">
+          {canRetry && (
+            <button type="button" className="button button--primary" onClick={onRetry}>
+              {t('actions.retry')}
+            </button>
+          )}
+          <button type="button" className="button button--text" onClick={onChooseAnother}>
+            {t('actions.chooseAnother')}
+          </button>
+        </div>
       </div>
     </section>
   );

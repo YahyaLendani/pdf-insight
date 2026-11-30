@@ -1,7 +1,6 @@
 import type { AnalysisResult } from '../../shared/schema';
 import { MAX_HISTORY_ENTRIES, type HistoryEntry } from '../lib/history';
 import { useI18n } from '../lib/i18n';
-import { Icon } from './Icon';
 
 interface Props {
   enabled: boolean;
@@ -16,10 +15,7 @@ export function HistoryPanel({ enabled, entries, onToggle, onOpen, onDelete, onC
   const { t, locale } = useI18n();
   return (
     <section className="history-panel" aria-labelledby="history-heading">
-      <h2 id="history-heading" className="panel-heading">
-        <Icon name="history" />
-        {t('history.title')}
-      </h2>
+      <h2 id="history-heading">{t('history.title')}</h2>
       <label className="checkbox">
         <input
           type="checkbox"
@@ -46,14 +42,14 @@ export function HistoryPanel({ enabled, entries, onToggle, onOpen, onDelete, onC
                     <span className="history-actions">
                       <button
                         type="button"
-                        className="button button--small"
+                        className="button button--text"
                         onClick={() => onOpen(entry.result)}
                       >
                         {t('history.open')}
                       </button>
                       <button
                         type="button"
-                        className="button button--small"
+                        className="button button--text"
                         onClick={() => onDelete(entry.id)}
                       >
                         {t('history.delete')}
@@ -63,7 +59,7 @@ export function HistoryPanel({ enabled, entries, onToggle, onOpen, onDelete, onC
                 );
               })}
             </ul>
-            <button type="button" className="button button--small" onClick={onClear}>
+            <button type="button" className="button button--text" onClick={onClear}>
               {t('history.clear')}
             </button>
           </>

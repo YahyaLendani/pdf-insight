@@ -38,6 +38,7 @@ describe('ResultView', () => {
           fromHistory={false}
           staleLanguage={false}
           onReanalyze={null}
+          onNewDocument={() => {}}
         />,
       ),
     );
@@ -60,6 +61,7 @@ describe('ResultView', () => {
           fromHistory={false}
           staleLanguage={false}
           onReanalyze={null}
+          onNewDocument={() => {}}
         />,
       ),
     );
@@ -79,6 +81,7 @@ describe('ResultView', () => {
           fromHistory={false}
           staleLanguage={false}
           onReanalyze={null}
+          onNewDocument={() => {}}
         />,
       ),
     );
@@ -99,6 +102,7 @@ describe('ResultView', () => {
           elapsedMs={null}
           fromHistory={false}
           staleLanguage
+          onNewDocument={() => {}}
           onReanalyze={() => {
             clicked += 1;
           }}
@@ -119,6 +123,7 @@ describe('ResultView', () => {
           fromHistory={false}
           staleLanguage={false}
           onReanalyze={null}
+          onNewDocument={() => {}}
         />,
       ),
     );
