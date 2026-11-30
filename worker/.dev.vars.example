@@ -1,0 +1,6 @@
+# Copy to worker/.dev.vars (git-ignored) for `npm run worker:dev`.
+# Never commit a real key. Production uses:
+#   npx wrangler secret put GEMINI_API_KEY --config worker/wrangler.jsonc
+GEMINI_API_KEY=replace-with-your-gemini-api-key
+GEMINI_MODEL=gemini-2.5-flash
+ALLOWED_ORIGINS=http://localhost:5173,http://localhost:4173
