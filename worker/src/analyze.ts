@@ -1,4 +1,9 @@
-import type { AnalysisResult, AnalyzeRequest, ApiErrorCode } from '../../shared/schema';
+import {
+  analysisResultSchema,
+  type AnalysisResult,
+  type AnalyzeRequest,
+  type ApiErrorCode,
+} from '../../shared/schema';
 import { callGemini, type FetchLike, type GeminiConfig, type GeminiPart } from './gemini';
 import { modelOutputSchema, modelResponseJsonSchema, type ModelOutput } from './modelOutput';
 import { buildDocumentParts, buildRepairPart, buildSystemInstruction } from './prompt';
@@ -70,20 +75,29 @@ export async function analyzeDocument(
             ],
           };
 
+    let issues: string[];
     if (evaluation.ok) {
       if (evaluation.output.status === 'insufficient_content') {
         return { ok: false, code: 'INSUFFICIENT_CONTENT' };
       }
-      const result = buildResult(evaluation.output, request, {
+      const built = buildResult(evaluation.output, request, {
         model: config.model,
         modelCalls: call,
       });
-      return { ok: true, result, modelCalls: call };
+      const validated = analysisResultSchema.safeParse(built);
+      if (validated.success) {
+        return { ok: true, result: validated.data, modelCalls: call };
+      }
+      issues = validated.error.issues.map(
+        (issue) => `${issue.path.join('.') || '(root)'}: ${issue.message}`,
+      );
+    } else {
+      issues = evaluation.issues;
     }
 
     const timeLeft = TOTAL_BUDGET_MS - (deps.now() - startedAt);
     if (call === MAX_MODEL_CALLS || timeLeft < MIN_REPAIR_TIME_MS) break;
-    parts = [...documentParts, buildRepairPart(rawText, evaluation.issues, nonce)];
+    parts = [...documentParts, buildRepairPart(rawText, issues, nonce)];
   }
 
   return { ok: false, code: 'AI_INVALID_OUTPUT' };

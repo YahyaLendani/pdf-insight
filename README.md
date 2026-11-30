@@ -15,7 +15,7 @@ _Screenshot of the deployed app (English UI, 1200×900) after analyzing a synthe
 
 The full record is in [docs/VERIFICATION.md](docs/VERIFICATION.md), split into local tests, live provider tests and deployed-browser tests.
 
-- **Local:** `npm run check` passes (format, lint, typecheck, 100 Vitest tests).
+- **Local:** `npm run check` passes (format, lint, typecheck, 102 Vitest tests).
 - **Live provider:** the supplied 12-page sample was sent through the deployed Worker to Gemini several times. Every result passed schema validation. Page 11 was read from its image, with coverage reported as full. The page 4 hidden instruction produced neither an "invalid contract" claim nor a 1 PLN amount, and the result flags it as excluded instruction-like text. Each run took 7.6–10.1 s of API time.
 - **Synthetic bare-year check (live):** in 4 runs, a text containing "od 2014 r.", a quarter and a month never produced an invented full date.
 - **Deployed browser:** with a fresh browser profile, the Polish reviewer URL worked end to end on a different PDF (a synthetic invoice), by mouse and by keyboard only. The runs covered the file picker button, a drop event, Analyze, the result (2.5–2.9 s), the JSON download (validated), a simulated network error with Retry, and the 360 px layout. The keyboard pass found focus being lost after phase changes; this was fixed and re-verified on the live site.
@@ -58,7 +58,7 @@ GitHub Pages serves static files only, and the Gemini API key must never reach t
 By request, the default is an **English interface and English analysis output**. The employer's brief asks for Polish UI messages and values in the document's language, so both are available as settings:
 
 - **Interface language:** English (default) / Polski. Switching it does not resend the document.
-- **Analysis language:** English (default) / Document language. Switching it after a result clears that result and asks for a new analysis; an old result is never relabelled as a translation.
+- **Analysis language:** English (default) / Document language. Switching it after a result keeps the existing result visible with a notice stating its original output language and a button to re-analyze; an old result is never relabelled as a translation.
 - `?ui=pl&output=document` selects the brief's configuration and works under the `/pdf-insight/` base path.
 
 `document.language` is always the detected **source** language. For example, the sample is `pl` even when the output is English. `outputLanguage` records the language of the narrative. `document.type` keeps the brief's enum tokens (`faktura | umowa | oferta | raport | inne`), and the UI shows translated labels. An English-mode export is my requested adaptation, not full compliance with the brief's source-language rule; the reviewer preset matches the brief.
@@ -158,7 +158,7 @@ The pdf.js worker is imported with Vite's `?url` asset pipeline from the install
 
 **Important files**
 
-- `src/lib/pdf.ts`: loads pdf.js and its worker, extracts text, and renders scanned pages to JPEG (first at 2,000 px and quality 0.8, then at 1,200 px and quality 0.6 if the image is too large).
+- `src/lib/pdf.ts`: loads pdf.js and its worker, extracts text, and renders scanned pages to JPEG (first at 1,600 px and quality 0.8, then at 1,200 px and quality 0.6 if the image is too large; the Worker accepts up to 2,000 px).
 - `src/lib/textLayout.ts`: rebuilds lines from text geometry and conservatively removes repeated headers and footers. Only exact duplicates in the first or last two lines of at least 60% of pages are removed, and the first occurrence is kept.
 - `src/lib/prepareRequest.ts`: decides which pages are text, scanned, blank or unprocessed, and builds the request.
 - `src/lib/useAnalysis.ts`: the state machine (reading → analyzing → validating → done/error). An AbortController and a request ID ensure an old request cannot overwrite a newer result.

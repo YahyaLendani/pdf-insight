@@ -272,6 +272,30 @@ describe('model calls, validation and repair', () => {
     expect(calls).toHaveLength(2);
   });
 
+  it('repairs output when deduplicating key points leaves fewer than three', async () => {
+    const dupes = validModelOutput({
+      keyPoints: ['First key point.', '  first key point. ', 'Second key point.'],
+    });
+    const { deps, calls } = makeDeps([() => Promise.resolve(geminiResponse(dupes)), ok]);
+    const response = await handleRequest(analyzeRequest(body), makeEnv(), deps);
+    expect(response.status).toBe(200);
+    const parsed = analyzeSuccessSchema.parse(await response.json());
+    expect(parsed.result.keyPoints.length).toBeGreaterThanOrEqual(3);
+    expect(calls).toHaveLength(2);
+  });
+
+  it('repairs output when the assembled summary violates the final result schema', async () => {
+    const tooShort = validModelOutput({
+      summarySentences: ['One', 'Two', 'Six'],
+    });
+    const { deps, calls } = makeDeps([() => Promise.resolve(geminiResponse(tooShort)), ok]);
+    const response = await handleRequest(analyzeRequest(body), makeEnv(), deps);
+    expect(response.status).toBe(200);
+    const parsed = analyzeSuccessSchema.parse(await response.json());
+    expect(parsed.result.summary.length).toBeGreaterThanOrEqual(20);
+    expect(calls).toHaveLength(2);
+  });
+
   it('gives up after two invalid responses and never makes a third call', async () => {
     const { deps, calls } = makeDeps([
       () => Promise.resolve(geminiResponse('not json')),
