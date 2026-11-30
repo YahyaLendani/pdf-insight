@@ -1,6 +1,7 @@
 import type { AnalysisResult } from '../../shared/schema';
 import { MAX_HISTORY_ENTRIES, type HistoryEntry } from '../lib/history';
 import { useI18n } from '../lib/i18n';
+import { Icon } from './Icon';
 
 interface Props {
   enabled: boolean;
@@ -14,8 +15,11 @@ interface Props {
 export function HistoryPanel({ enabled, entries, onToggle, onOpen, onDelete, onClear }: Props) {
   const { t, locale } = useI18n();
   return (
-    <section className="card card--quiet" aria-labelledby="history-heading">
-      <h2 id="history-heading">{t('history.title')}</h2>
+    <section className="history-panel" aria-labelledby="history-heading">
+      <h2 id="history-heading" className="panel-heading">
+        <Icon name="history" />
+        {t('history.title')}
+      </h2>
       <label className="checkbox">
         <input
           type="checkbox"
@@ -35,8 +39,10 @@ export function HistoryPanel({ enabled, entries, onToggle, onOpen, onDelete, onC
                 const formattedDate = formatSavedAt(entry.savedAt, locale);
                 return (
                   <li key={entry.id}>
-                    <span className="history-name">{entry.result.document.fileName}</span>
-                    {formattedDate !== '' && <span className="hint">{formattedDate}</span>}
+                    <span className="history-file">
+                      <span className="history-name">{entry.result.document.fileName}</span>
+                      {formattedDate !== '' && <span className="hint">{formattedDate}</span>}
+                    </span>
                     <span className="history-actions">
                       <button
                         type="button"

@@ -1,5 +1,6 @@
 import { useRef, useState, type DragEvent } from 'react';
 import { useI18n } from '../lib/i18n';
+import { Icon } from './Icon';
 
 interface Props {
   disabled: boolean;
@@ -30,14 +31,19 @@ export function UploadZone({ disabled, onFile }: Props) {
       onDragLeave={() => setDragging(false)}
       onDrop={handleDrop}
     >
+      <span className="dropzone-icon" aria-hidden="true">
+        <Icon name={dragging ? 'download' : 'document'} />
+      </span>
+      <h2 id="upload-heading">{t('upload.title')}</h2>
       <p className="dropzone-title">{dragging ? t('upload.dropActive') : t('upload.drop')}</p>
       <button
         type="button"
-        className="button button--primary"
+        className="button button--primary button--large"
         disabled={disabled}
         onClick={() => inputRef.current?.click()}
         data-autofocus
       >
+        <Icon name="upload" />
         {t('upload.button')}
       </button>
       <input

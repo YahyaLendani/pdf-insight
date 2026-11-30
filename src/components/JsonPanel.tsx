@@ -1,7 +1,8 @@
 import { useMemo, useState } from 'react';
 import type { AnalysisResult } from '../../shared/schema';
-import { downloadJson, serializeResult } from '../lib/exportJson';
+import { downloadJson, exportFileName, serializeResult } from '../lib/exportJson';
 import { useI18n } from '../lib/i18n';
+import { Icon } from './Icon';
 
 export function JsonPanel({ result }: { result: AnalysisResult }) {
   const { t } = useI18n();
@@ -19,8 +20,13 @@ export function JsonPanel({ result }: { result: AnalysisResult }) {
 
   return (
     <div className="json-panel">
-      <div className="actions">
-        <button type="button" className="button" onClick={() => void copy()}>
+      <div className="json-toolbar">
+        <span className="json-file">
+          <Icon name="document" />
+          {exportFileName(result.document.fileName)}
+        </span>
+        <button type="button" className="button button--code" onClick={() => void copy()}>
+          <Icon name="copy" />
           {t('actions.copyJson')}
         </button>
         <button
@@ -28,9 +34,10 @@ export function JsonPanel({ result }: { result: AnalysisResult }) {
           className="button button--primary"
           onClick={() => downloadJson(result)}
         >
+          <Icon name="download" />
           {t('actions.downloadJson')}
         </button>
-        <span role="status" className="hint">
+        <span role="status" className="json-status">
           {copyState === 'copied'
             ? t('actions.copied')
             : copyState === 'failed'

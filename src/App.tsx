@@ -2,7 +2,9 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { AnalysisResult, OutputLanguageMode } from '../shared/schema';
 import { ErrorPanel } from './components/ErrorPanel';
 import { FilePanel } from './components/FilePanel';
+import { FlowSteps, type StepStatus } from './components/FlowSteps';
 import { HistoryPanel } from './components/HistoryPanel';
+import { Icon } from './components/Icon';
 import { ProgressPanel } from './components/ProgressPanel';
 import { ResultView } from './components/ResultView';
 import { SettingsBar } from './components/SettingsBar';
@@ -21,9 +23,32 @@ import {
 import { useRestoreLostFocus } from './lib/focus';
 import { I18nContext, createTranslator } from './lib/i18n';
 import { readSettings, settingsToSearch, type Settings } from './lib/settings';
-import { useAnalysis } from './lib/useAnalysis';
+import { useAnalysis, type AnalysisState } from './lib/useAnalysis';
 
 const apiUrl = getApiUrl();
+
+type Steps = { upload: StepStatus; analyze: StepStatus; results: StepStatus };
+
+/** Maps the real analysis phase onto the three visible steps; nothing here is estimated. */
+function flowSteps(state: AnalysisState): Steps {
+  switch (state.phase) {
+    case 'empty':
+    case 'opening':
+      return { upload: 'current', analyze: 'todo', results: 'todo' };
+    case 'ready':
+    case 'processing':
+      return { upload: 'done', analyze: 'current', results: 'todo' };
+    case 'error':
+      return isFileError(state.code)
+        ? { upload: 'failed', analyze: 'todo', results: 'todo' }
+        : { upload: 'done', analyze: 'failed', results: 'todo' };
+    case 'done':
+      // A result reopened from local history was not uploaded or analyzed in this visit.
+      return state.fromHistory
+        ? { upload: 'todo', analyze: 'todo', results: 'current' }
+        : { upload: 'done', analyze: 'done', results: 'current' };
+  }
+}
 
 export function App() {
   const [settings, setSettings] = useState<Settings>(() => readSettings(window.location.search));
@@ -74,6 +99,7 @@ export function App() {
 
   const busy = state.phase === 'opening' || state.phase === 'processing';
   const showUpload = state.phase === 'empty' || state.phase === 'opening';
+  const steps = flowSteps(state);
 
   return (
     <I18nContext.Provider value={translator}>
@@ -82,28 +108,39 @@ export function App() {
       </a>
       <header className="app-header">
         <div className="page app-header-inner">
-          <div>
-            <h1>{t('appName')}</h1>
-            <p className="tagline">{t('tagline')}</p>
+          <div className="brand">
+            <span className="brand-mark" aria-hidden="true">
+              <Icon name="document" />
+            </span>
+            <div>
+              <h1>{t('appName')}</h1>
+              <p className="tagline">{t('tagline')}</p>
+            </div>
           </div>
           <SettingsBar settings={settings} onChange={updateSettings} />
         </div>
       </header>
 
       <main id="main" className="page">
-        <section className="card card--quiet privacy" aria-labelledby="privacy-heading">
-          <h2 id="privacy-heading">{t('privacy.title')}</h2>
-          <p>{t('privacy.body')}</p>
+        <FlowSteps {...steps} />
+
+        <section className="privacy" aria-labelledby="privacy-heading">
+          <span className="privacy-icon" aria-hidden="true">
+            <Icon name="shield" />
+          </span>
+          <div>
+            <h2 id="privacy-heading">{t('privacy.title')}</h2>
+            <p>{t('privacy.body')}</p>
+          </div>
         </section>
 
         {showUpload && (
-          <section className="card" aria-labelledby="upload-heading">
-            <h2 id="upload-heading">{t('upload.title')}</h2>
+          <section className="upload-panel" aria-labelledby="upload-heading">
             <UploadZone disabled={busy} onFile={(file) => void selectFile(file)} />
             {state.phase === 'empty' && (
               <div className="empty">
                 <p className="empty-title">{t('empty.title')}</p>
-                <p className="hint">{t('empty.body')}</p>
+                <p>{t('empty.body')}</p>
               </div>
             )}
           </section>

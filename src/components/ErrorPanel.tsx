@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import type { ErrorCode } from '../lib/errors';
 import { useI18n } from '../lib/i18n';
+import { Icon } from './Icon';
 
 interface Props {
   code: ErrorCode;
@@ -19,8 +20,9 @@ export function ErrorPanel({ code, retryAfterSeconds, canRetry, onRetry, onChoos
   }, [code]);
 
   return (
-    <section className="card card--error" role="alert" aria-labelledby="error-heading">
-      <h2 id="error-heading" ref={headingRef} tabIndex={-1}>
+    <section className="error-panel" role="alert" aria-labelledby="error-heading">
+      <h2 id="error-heading" className="panel-heading" ref={headingRef} tabIndex={-1}>
+        <Icon name="alert" />
         {t('error.title')}
       </h2>
       <p>{error(code)}</p>

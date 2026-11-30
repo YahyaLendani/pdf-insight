@@ -27,7 +27,7 @@ export function ProgressPanel({ stage, startedAt, onCancel }: Props) {
   const currentIndex = STAGES.findIndex((s) => s.id === stage);
 
   return (
-    <section className="card" aria-labelledby="progress-heading">
+    <section className="progress-panel" aria-labelledby="progress-heading">
       <h2 id="progress-heading">{t('progress.title')}</h2>
       <ol className="stages">
         {STAGES.map((item, index) => {
